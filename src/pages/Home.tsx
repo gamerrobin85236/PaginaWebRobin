@@ -31,13 +31,20 @@ export default function Home() {
           <p className="mt-8 text-sm text-muted">Todavía no hay secciones publicadas.</p>
         )}
 
-        <div className="mt-6 grid gap-4 grid-cols-1 md:grid-cols-6 max-w-[22rem] md:max-w-4xl">
+        <div className="mt-6 grid gap-3 grid-cols-2 md:grid-cols-6 max-w-md md:max-w-3xl">
           {sections.map((section, i) => {
             // Fila de arriba: 3 tarjetas altas. Resto: tarjetas anchas de a dos (la última sola ocupa todo el ancho).
             const tall = i < 3
             const rest = sections.length - 3
             const lastAlone = !tall && rest % 2 === 1 && i === sections.length - 1
-            const span = tall ? 'md:col-span-2' : lastAlone ? 'md:col-span-6' : 'md:col-span-3'
+            // Celular: 2 columnas (la tercera alta va centrada); las anchas ocupan todo el ancho. Computador: 6 columnas.
+            const span = tall
+              ? i === 2
+                ? 'col-span-2 w-1/2 justify-self-center md:w-auto md:justify-self-auto md:col-span-2'
+                : 'col-span-1 md:col-span-2'
+              : lastAlone
+                ? 'col-span-2 md:col-span-6'
+                : 'col-span-2 md:col-span-3'
             return (
               <div key={section.id} className={span}>
                 <SectionCard
