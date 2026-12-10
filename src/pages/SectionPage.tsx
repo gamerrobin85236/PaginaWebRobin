@@ -1,17 +1,21 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Search } from 'lucide-react'
 import { useCatalog } from '../hooks/CatalogContext'
 import { useCartContext } from '../hooks/CartContext'
 import ProductGrid from '../components/ProductGrid'
+import PlatformPicker, { platformLabel } from '../components/PlatformPicker'
 import NotFound from './NotFound'
 import { PHYSICAL_CATEGORIES, catKey } from '../lib/kinds'
+
+const DIGITAL_ORDER = ['PS5', 'PS4', 'Nintendo Switch', 'Xbox']
 
 export default function SectionPage() {
   const { slug } = useParams<{ slug: string }>()
   const { sections, products, loading } = useCatalog()
   const { addItem, setOpen } = useCartContext()
   const [platform, setPlatform] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
 
   const section = sections.find((s) => s.slug === slug)
   const sectionProducts = useMemo(
@@ -25,7 +29,7 @@ export default function SectionPage() {
       const v = p.platform?.trim()
       if (v && !seen.has(catKey(v))) seen.set(catKey(v), v)
     }
-    const order = PHYSICAL_CATEGORIES.map(catKey)
+    const order = (section?.kind === 'digital' ? DIGITAL_ORDER : PHYSICAL_CATEGORIES).map(catKey)
     return [...seen.entries()]
       .sort(([a], [b]) => {
         const ia = order.indexOf(a)
@@ -33,11 +37,18 @@ export default function SectionPage() {
         return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
       })
       .map(([, label]) => label)
-  }, [sectionProducts])
+  }, [sectionProducts, section?.kind])
 
   if (loading) return <p className="text-sm text-muted">Cargando...</p>
   if (!section) return <NotFound />
 
+  const isDigital = section.kind === 'digital'
+  const q = query.trim().toLowerCase()
+  const byQuery = q ? sectionProducts.filter((p) => p.name.toLowerCase().includes(q)) : sectionProducts
+  const counts = platforms.map((n) => ({
+    name: n,
+    count: byQuery.filter((p) => catKey(p.platform ?? '') === catKey(n)).length,
+  }))
   const visible = platform ? sectionProducts.filter((p) => catKey(p.platform ?? '') === catKey(platform)) : sectionProducts
 
   return (
@@ -73,7 +84,22 @@ export default function SectionPage() {
         </>
       )}
 
-      {platforms.length > 1 && (
+      {isDigital && platforms.length > 0 && (
+        <>
+          <PlatformPicker platforms={counts} total={byQuery.length} active={platform} onChange={setPlatform} />
+          <div className="relative mt-3">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={`Buscar en ${section.name.toLowerCase()}...`}
+              className="w-full rounded-xl bg-surface border border-line pl-10 pr-3 py-2.5 text-base sm:text-sm focus:outline-none focus:border-primary"
+            />
+          </div>
+        </>
+      )}
+
+      {!isDigital && platforms.length > 1 && (
         <div className="flex flex-wrap gap-2 mt-5">
           <button
             onClick={() => setPlatform(null)}
@@ -102,14 +128,43 @@ export default function SectionPage() {
       )}
 
       <div className="mt-6">
-        <ProductGrid
-          products={visible}
-          emptyMessage="Todavía no hay productos en esta sección."
-          onAdd={(p) => {
-            addItem(p)
-            setOpen(true)
-          }}
-        />
+        {isDigital && platform === null && platforms.length > 1 && !q ? (
+          // "Todos" en digitales: un bloque por plataforma, con su encabezado y botón para verlo completo.
+          <div className="flex flex-col gap-9">
+            {platforms.map((n) => {
+              const list = byQuery.filter((p) => catKey(p.platform ?? '') === catKey(n))
+              if (list.length === 0) return null
+              return (
+                <section key={n}>
+                  <div className="flex items-end justify-between mb-3">
+                    <h2 className="font-display font-bold text-xl">
+                      {platformLabel(n)} <span className="text-sm font-normal text-muted">· {list.length}</span>
+                    </h2>
+                    <button onClick={() => setPlatform(n)} className="text-sm text-primary hover:underline">
+                      Ver solo {platformLabel(n)} →
+                    </button>
+                  </div>
+                  <ProductGrid
+                    products={list.slice(0, 8)}
+                    onAdd={(p) => {
+                      addItem(p)
+                      setOpen(true)
+                    }}
+                  />
+                </section>
+              )
+            })}
+          </div>
+        ) : (
+          <ProductGrid
+            products={visible}
+            emptyMessage={q ? 'No encontramos juegos con ese nombre.' : 'Todavía no hay productos en esta sección.'}
+            onAdd={(p) => {
+              addItem(p)
+              setOpen(true)
+            }}
+          />
+        )}
       </div>
     </div>
   )
