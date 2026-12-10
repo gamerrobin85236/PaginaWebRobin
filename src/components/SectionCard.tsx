@@ -5,7 +5,7 @@ import { sectionIcon } from '../lib/icons'
 
 interface SectionCardProps {
   section: Section
-  productCount: number
+  productCount?: number
 }
 
 // Imagen de cada categoría (1200x750, ya recortada y ajustada). Por nombre de categoría primero, luego por tipo.
@@ -20,7 +20,7 @@ const COVER_BY_KIND: Partial<Record<Section['kind'], string>> = {
 }
 
 /** Tarjeta de categoría: todas del mismo tamaño (imagen arriba, datos y botón abajo). */
-export default function SectionCard({ section, productCount }: SectionCardProps) {
+export default function SectionCard({ section }: SectionCardProps) {
   const Icon = sectionIcon(section.icon)
   const cover = section.coverUrl || COVER_BY_SLUG[section.slug] || COVER_BY_KIND[section.kind]
 
@@ -48,9 +48,6 @@ export default function SectionCard({ section, productCount }: SectionCardProps)
         <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-surface/80 to-transparent" />
         <span className="absolute left-2.5 top-2.5 grid h-8 w-8 place-items-center rounded-full bg-bg/70 backdrop-blur sm:left-3 sm:top-3 sm:h-9 sm:w-9">
           <Icon className="h-4 w-4 text-primary" />
-        </span>
-        <span className="absolute right-2.5 top-2.5 rounded-full bg-bg/70 px-2.5 py-1 text-[11px] font-medium text-ink/90 backdrop-blur sm:right-3 sm:top-3">
-          {productCount} producto{productCount === 1 ? '' : 's'}
         </span>
       </div>
 
