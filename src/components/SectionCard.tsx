@@ -22,7 +22,39 @@ const BANNERS_BY_SLUG: Record<string, NonNullable<(typeof BANNERS)[Section['kind
   'combos-streaming': { src: '/banners/streaming.webp', w: 1200, h: 675, pos: 'object-center', whole: 'all' },
 }
 
+// Portadas ilustradas completas (ya traen título y botón "Explorar"). Por nombre de categoría primero, luego por tipo.
+const COVERS_BY_SLUG: Record<string, { src: string; w: number; h: number }> = {
+  'combos-streaming': { src: '/portadas/streaming.webp', w: 741, h: 347 },
+  'gift-cards': { src: '/portadas/giftcards.webp', w: 743, h: 347 },
+}
+const COVERS_BY_KIND: Partial<Record<Section['kind'], { src: string; w: number; h: number }>> = {
+  digital: { src: '/portadas/digitales.webp', w: 496, h: 416 },
+  physical: { src: '/portadas/fisicos.webp', w: 473, h: 416 },
+  subscription: { src: '/portadas/psplus-gamepass.webp', w: 496, h: 416 },
+}
+
 export default function SectionCard({ section, productCount, variant = 'tall' }: SectionCardProps) {
+  const cover = COVERS_BY_SLUG[section.slug] ?? COVERS_BY_KIND[section.kind]
+  if (cover && !section.coverUrl) {
+    return (
+      <Link
+        to={`/seccion/${section.slug}`}
+        aria-label={`Explorar ${section.name}`}
+        className="group block overflow-hidden rounded-2xl shadow-[0_10px_30px_-12px_rgb(var(--color-primary)/0.45)] hover:shadow-[0_14px_38px_-10px_rgb(var(--color-primary)/0.7)] hover:-translate-y-1 active:scale-[0.99] transition-all duration-300"
+      >
+        <img
+          src={cover.src}
+          alt={section.name}
+          width={cover.w}
+          height={cover.h}
+          loading="lazy"
+          decoding="async"
+          style={{ aspectRatio: `${cover.w} / ${cover.h}` }}
+          className="w-full h-auto object-cover group-hover:scale-[1.03] transition-transform duration-500"
+        />
+      </Link>
+    )
+  }
   const banner = BANNERS_BY_SLUG[section.slug] ?? BANNERS[section.kind]
   const words = section.name.trim().split(/\s+/)
   const last = words.length > 1 ? words.pop() : ''
