@@ -6,6 +6,7 @@
 
 body {
   @apply bg-bg text-ink font-sans antialiased;
+  overflow-anchor: none;
   overflow-x: hidden;
   -webkit-text-size-adjust: 100%;
 }
