@@ -5,6 +5,7 @@ import { useCatalog } from '../hooks/CatalogContext'
 import { useCartContext } from '../hooks/CartContext'
 import ProductGrid from '../components/ProductGrid'
 import NotFound from './NotFound'
+import { PHYSICAL_CATEGORIES, catKey } from '../lib/kinds'
 
 export default function SectionPage() {
   const { slug } = useParams<{ slug: string }>()
@@ -17,15 +18,27 @@ export default function SectionPage() {
     () => products.filter((p) => p.sectionId === section?.id),
     [products, section],
   )
-  const platforms = useMemo(
-    () => [...new Set(sectionProducts.map((p) => p.platform).filter((p): p is string => !!p))],
-    [sectionProducts],
-  )
+  // Botones de filtro: sin repetir "Ps4"/"PS4"; en físicos, primero los apartados fijos en su orden.
+  const platforms = useMemo(() => {
+    const seen = new Map<string, string>()
+    for (const p of sectionProducts) {
+      const v = p.platform?.trim()
+      if (v && !seen.has(catKey(v))) seen.set(catKey(v), v)
+    }
+    const order = PHYSICAL_CATEGORIES.map(catKey)
+    return [...seen.entries()]
+      .sort(([a], [b]) => {
+        const ia = order.indexOf(a)
+        const ib = order.indexOf(b)
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
+      })
+      .map(([, label]) => label)
+  }, [sectionProducts])
 
   if (loading) return <p className="text-sm text-muted">Cargando...</p>
   if (!section) return <NotFound />
 
-  const visible = platform ? sectionProducts.filter((p) => p.platform === platform) : sectionProducts
+  const visible = platform ? sectionProducts.filter((p) => catKey(p.platform ?? '') === catKey(platform)) : sectionProducts
 
   return (
     <div>
@@ -75,9 +88,9 @@ export default function SectionPage() {
           {platforms.map((p) => (
             <button
               key={p}
-              onClick={() => setPlatform(platform === p ? null : p)}
+              onClick={() => setPlatform(platform !== null && catKey(platform) === catKey(p) ? null : p)}
               className={`rounded-full px-4 py-1.5 text-sm border transition-colors ${
-                platform === p
+                platform !== null && catKey(platform) === catKey(p)
                   ? 'bg-primary text-primary-ink border-primary'
                   : 'border-line text-muted hover:text-ink'
               }`}

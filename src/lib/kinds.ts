@@ -25,3 +25,15 @@ export const KIND_HELP: Record<SectionKind, string> = {
 }
 
 export const PLATFORMS = ['PS4', 'PS5', 'Nintendo Switch', 'Xbox'] as const
+
+/** Apartados de "Físicos y consolas". El orden de esta lista es el orden de los botones en la página. */
+export const PHYSICAL_CATEGORIES = [
+  'Juegos PS5',
+  'Juegos PS4',
+  'Juegos PS3',
+  'Consolas',
+  'Accesorios',
+] as const
+
+/** Compara apartados sin importar mayúsculas ni espacios (así "Ps4" y "PS4" son el mismo). */
+export const catKey = (s: string): string => s.trim().toLowerCase().replace(/\s+/g, ' ')

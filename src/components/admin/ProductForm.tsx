@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import type { BuyMode, Fulfillment, OptionGroup, PriceOption, Product, Section } from '../../lib/types'
 import { addAccounts, saveProduct, saveProductWithId, type ProductInput } from '../../lib/adminApi'
 import AccountRowsEditor, { emptyAccount, readAccounts, type AccountDraft } from './AccountRowsEditor'
-import { PLATFORMS } from '../../lib/kinds'
+import { PHYSICAL_CATEGORIES, PLATFORMS } from '../../lib/kinds'
 import { uploadImage } from '../../lib/storage'
 import { slugify } from '../../utils/slugify'
 import ImageField from './ImageField'
@@ -242,18 +242,22 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
 
         {kind === 'physical' && (
           <div>
-            <label className="text-xs text-muted">Plataforma o tipo (ej. PS5, Consola, Accesorio)</label>
-            <input
-              className={inputCls}
-              list="tipos-fisicos"
-              value={platform}
-              onChange={(e) => setPlatform(e.target.value)}
-            />
-            <datalist id="tipos-fisicos">
-              {[...PLATFORMS, 'Consola', 'Accesorio', 'Control'].map((p) => (
-                <option key={p} value={p} />
+            <label className="text-xs text-muted">Apartado donde aparece</label>
+            <div className="flex flex-wrap gap-2 mt-1">
+              {[...new Set([...PHYSICAL_CATEGORIES, ...(platform && !PHYSICAL_CATEGORIES.some((c) => c === platform) ? [platform] : [])])].map((c) => (
+                <button
+                  type="button"
+                  key={c}
+                  onClick={() => setPlatform(c)}
+                  className={`rounded-full border px-4 py-1.5 text-sm ${
+                    platform === c ? 'border-primary bg-primary/10 text-primary' : 'border-line text-muted'
+                  }`}
+                >
+                  {c}
+                </button>
               ))}
-            </datalist>
+            </div>
+            <p className="text-xs text-muted mt-1.5">El cliente filtra por estos apartados en la sección.</p>
           </div>
         )}
 
