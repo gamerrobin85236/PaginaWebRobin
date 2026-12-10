@@ -4,7 +4,6 @@ import { ArrowLeft, Search } from 'lucide-react'
 import { useCatalog } from '../hooks/CatalogContext'
 import { useCartContext } from '../hooks/CartContext'
 import ProductGrid from '../components/ProductGrid'
-import { sectionIcon } from '../lib/icons'
 import PlatformPicker, { platformLabel } from '../components/PlatformPicker'
 import NotFound from './NotFound'
 import { PHYSICAL_CATEGORIES, catKey } from '../lib/kinds'
@@ -43,7 +42,6 @@ export default function SectionPage() {
   if (loading) return <p className="text-sm text-muted">Cargando...</p>
   if (!section) return <NotFound />
 
-  const SectionIcon = sectionIcon(section.icon)
   const isDigital = section.kind === 'digital' || section.kind === 'physical'
   const q = query.trim().toLowerCase()
   const byQuery = q ? sectionProducts.filter((p) => p.name.toLowerCase().includes(q)) : sectionProducts
@@ -60,34 +58,8 @@ export default function SectionPage() {
         Volver al inicio
       </Link>
 
-      {/* Panel de la sección: fondo oscuro con brillo verde y cuadrícula suave */}
-      <div className="relative mt-4 overflow-hidden rounded-3xl border border-primary/25 bg-surface isolate">
-        <div
-          className="absolute inset-0 -z-10 opacity-[0.35]"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgb(var(--color-primary)/0.10) 1px,transparent 1px),linear-gradient(90deg,rgb(var(--color-primary)/0.10) 1px,transparent 1px)',
-            backgroundSize: '28px 28px',
-            maskImage: 'radial-gradient(ellipse at 85% 0%, #000 0%, transparent 70%)',
-            WebkitMaskImage: 'radial-gradient(ellipse at 85% 0%, #000 0%, transparent 70%)',
-          }}
-        />
-        <div className="absolute -top-24 -right-16 -z-10 h-64 w-64 rounded-full bg-primary/25 blur-3xl" />
-        <div className="absolute -bottom-28 -left-10 -z-10 h-56 w-56 rounded-full bg-primary/10 blur-3xl" />
-        <div className="flex items-center gap-4 p-5 sm:p-7">
-          <span className="shrink-0 grid place-items-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-primary to-primary/60 text-primary-ink shadow-[0_8px_20px_-6px_rgb(var(--color-primary)/0.7),inset_0_1px_0_rgba(255,255,255,0.35)]">
-            <SectionIcon className="w-7 h-7 sm:w-8 sm:h-8" />
-          </span>
-          <div className="min-w-0">
-            <h1 className="font-display font-bold text-2xl sm:text-4xl leading-tight">{section.name}</h1>
-            {section.description && <p className="text-muted mt-1 text-sm sm:text-base line-clamp-3">{section.description}</p>}
-            <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-              {sectionProducts.length} producto{sectionProducts.length === 1 ? '' : 's'}
-            </span>
-          </div>
-        </div>
-      </div>
+      <h1 className="font-display font-bold text-2xl sm:text-3xl mt-3 leading-tight">{section.name}</h1>
+      {section.description && <p className="text-muted text-sm mt-1">{section.description}</p>}
 
       {isDigital && platforms.length > 0 && (
         <>

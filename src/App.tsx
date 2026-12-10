@@ -1,5 +1,5 @@
-import { Suspense } from 'react'
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Suspense, useEffect } from 'react'
+import { Routes, Route, useLocation, useNavigationType } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary'
 import { lazyRetry } from './lib/lazyRetry'
 import Layout from './components/Layout'
@@ -18,6 +18,11 @@ const fallback = <p className="text-sm text-muted">Cargando...</p>
 
 export default function App() {
   const { pathname } = useLocation()
+  const navType = useNavigationType()
+  // Al entrar a otra pantalla se empieza desde arriba (al volver atrás el navegador recuerda dónde estabas).
+  useEffect(() => {
+    if (navType !== 'POP') window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior })
+  }, [pathname, navType])
   // El aviso de error se reinicia al cambiar de pantalla.
   return (
     <ErrorBoundary key={pathname}>
