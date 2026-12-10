@@ -31,14 +31,23 @@ export default function Home() {
           <p className="mt-8 text-sm text-muted">Todavía no hay secciones publicadas.</p>
         )}
 
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {sections.map((section) => (
-            <SectionCard
-              key={section.id}
-              section={section}
-              productCount={counts.get(section.id) ?? 0}
-            />
-          ))}
+        <div className="mt-6 grid gap-4 sm:gap-5 grid-cols-1 md:grid-cols-6">
+          {sections.map((section, i) => {
+            // Fila de arriba: 3 tarjetas altas. Resto: tarjetas anchas de a dos (la última sola ocupa todo el ancho).
+            const tall = i < 3
+            const rest = sections.length - 3
+            const lastAlone = !tall && rest % 2 === 1 && i === sections.length - 1
+            const span = tall ? 'md:col-span-2' : lastAlone ? 'md:col-span-6' : 'md:col-span-3'
+            return (
+              <div key={section.id} className={span}>
+                <SectionCard
+                  variant={tall ? 'tall' : 'wide'}
+                  section={section}
+                  productCount={counts.get(section.id) ?? 0}
+                />
+              </div>
+            )
+          })}
         </div>
       </section>
 

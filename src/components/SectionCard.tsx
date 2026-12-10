@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import type { Section } from '../lib/types'
-import { sectionIcon } from '../lib/icons'
 
 interface SectionCardProps {
   section: Section
   productCount: number
+  /** tall: tarjeta alta (fila de arriba). wide: tarjeta ancha (fila de abajo). */
+  variant?: 'tall' | 'wide'
 }
 
 // Imagen de portada por tipo de categoría (en gris + capa verde, para mantener el tono de la tienda).
@@ -21,37 +22,32 @@ const BANNERS_BY_SLUG: Record<string, NonNullable<(typeof BANNERS)[Section['kind
   'combos-streaming': { src: '/banners/streaming.webp', w: 1200, h: 675, pos: 'object-center', whole: 'all' },
 }
 
-export default function SectionCard({ section, productCount }: SectionCardProps) {
-  const Icon = sectionIcon(section.icon)
+export default function SectionCard({ section, productCount, variant = 'tall' }: SectionCardProps) {
   const banner = BANNERS_BY_SLUG[section.slug] ?? BANNERS[section.kind]
+  const words = section.name.trim().split(/\s+/)
+  const last = words.length > 1 ? words.pop() : ''
+  const first = words.join(' ')
+  const title = last ? first : section.name
 
   return (
     <Link
       to={`/seccion/${section.slug}`}
-      className="group flex flex-col overflow-hidden rounded-2xl bg-surface border border-line hover:border-primary/50 transition-colors"
+      className={`group relative isolate flex flex-col justify-end overflow-hidden rounded-2xl border border-primary/40 bg-surface shadow-[0_0_0_1px_rgb(var(--color-primary)/0.15),0_10px_30px_-12px_rgb(var(--color-primary)/0.45)] hover:border-primary hover:shadow-[0_0_0_1px_rgb(var(--color-primary)/0.5),0_14px_38px_-10px_rgb(var(--color-primary)/0.6)] transition-all duration-300 hover:-translate-y-1 ${
+        variant === 'tall' ? 'h-[320px] sm:h-[420px]' : 'h-[260px] sm:h-[300px]'
+      }`}
     >
-      <div className="relative isolate h-40 sm:h-44 overflow-hidden bg-gradient-to-br from-primary/25 via-surface2 to-surface">
+      {/* Imagen de fondo (verde de la tienda) */}
+      <div className="absolute inset-0 -z-10 bg-gradient-to-br from-primary/30 via-surface2 to-surface">
         {section.coverUrl ? (
           <img
             src={section.coverUrl}
-            alt={section.name}
+            alt=""
+            aria-hidden="true"
             loading="lazy"
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
           />
         ) : banner ? (
-          // Imagen de consolas en tono verde de la tienda, que se funde hacia abajo con la tarjeta.
           <>
-            {banner.whole && (
-              // En pantallas anchas la imagen se muestra completa (logos sin cortar); los costados se rellenan con ella misma difuminada.
-              <img
-                src={banner.src}
-                alt=""
-                aria-hidden="true"
-                loading="lazy"
-                decoding="async"
-                className={`${banner.whole === 'all' ? '' : 'hidden sm:block '}absolute inset-0 w-full h-full object-cover grayscale blur-xl scale-125 opacity-80`}
-              />
-            )}
             <img
               src={banner.src}
               alt=""
@@ -60,40 +56,30 @@ export default function SectionCard({ section, productCount }: SectionCardProps)
               height={banner.h}
               loading="lazy"
               decoding="async"
-              className={`absolute inset-0 w-full h-full object-cover ${banner.whole === 'all' ? 'object-contain' : banner.whole ? 'sm:object-contain' : ''} ${banner.pos} grayscale contrast-110 brightness-110 group-hover:scale-105 transition-transform duration-500`}
+              className={`absolute inset-0 w-full h-full object-cover ${banner.pos} grayscale contrast-110 brightness-110 group-hover:scale-105 transition-transform duration-700`}
             />
             <div className="absolute inset-0 bg-primary/70 mix-blend-color" />
             <div className="absolute inset-0 bg-primary/10 mix-blend-soft-light" />
-            <div className="absolute inset-0 bg-gradient-to-t from-surface/90 via-transparent to-transparent" />
           </>
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Icon className="w-16 h-16 text-primary/70 group-hover:scale-110 transition-transform duration-300" />
-          </div>
-        )}
-        <span className="absolute top-3 left-3 w-9 h-9 rounded-full bg-bg/70 backdrop-blur flex items-center justify-center">
-          <Icon className="w-4 h-4 text-primary" />
-        </span>
+        ) : null}
+        {/* Sombra para que el texto siempre se lea */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
       </div>
 
-      <div className="p-5 flex flex-col gap-3 flex-1">
-        <div>
-          <h3 className="font-display font-bold text-xl leading-tight">{section.name}</h3>
-          <p className="text-sm text-muted mt-1 line-clamp-2">{section.description}</p>
-        </div>
+      <span className="absolute top-3 right-3 rounded-full bg-bg/70 backdrop-blur px-2.5 py-1 text-[11px] font-medium text-white/90">
+        {productCount} producto{productCount === 1 ? '' : 's'}
+      </span>
 
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted">
-            {productCount} producto{productCount === 1 ? '' : 's'}
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 text-primary px-2.5 py-1 text-xs font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-            Activa
-          </span>
-        </div>
-
-        <span className="mt-auto flex items-center justify-center gap-2 rounded-xl bg-surface2 group-hover:bg-primary group-hover:text-primary-ink py-2.5 text-sm font-semibold transition-colors">
-          Ingresar
+      <div className={`p-5 sm:p-6 ${variant === 'wide' ? 'sm:max-w-[70%]' : ''}`}>
+        <h3 className="font-display font-bold italic uppercase leading-[0.95] drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)] text-3xl sm:text-4xl">
+          <span className="block text-white">{title}</span>
+          {last && <span className="block text-primary text-4xl sm:text-5xl">{last}</span>}
+        </h3>
+        {section.description && (
+          <p className="mt-2 text-sm text-white/85 italic line-clamp-2 drop-shadow">{section.description}</p>
+        )}
+        <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-primary text-primary-ink px-5 py-1.5 text-sm font-bold group-hover:gap-3 transition-all">
+          Explorar
           <ArrowRight className="w-4 h-4" />
         </span>
       </div>
