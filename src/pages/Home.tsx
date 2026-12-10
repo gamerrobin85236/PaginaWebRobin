@@ -31,7 +31,7 @@ export default function Home() {
           <p className="mt-8 text-sm text-muted">Todavía no hay secciones publicadas.</p>
         )}
 
-        <div className="mt-6 grid gap-4 sm:gap-5 grid-cols-1 md:grid-cols-6">
+        <div className="mt-6 grid gap-4 grid-cols-1 md:grid-cols-6 max-w-[22rem] md:max-w-4xl">
           {sections.map((section, i) => {
             // Fila de arriba: 3 tarjetas altas. Resto: tarjetas anchas de a dos (la última sola ocupa todo el ancho).
             const tall = i < 3
