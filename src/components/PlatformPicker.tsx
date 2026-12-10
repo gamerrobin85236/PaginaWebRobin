@@ -1,4 +1,4 @@
-import { Gamepad2, LayoutGrid } from 'lucide-react'
+import { Gamepad2, Headphones, LayoutGrid, Tv } from 'lucide-react'
 import { catKey } from '../lib/kinds'
 
 /** Colores de cada plataforma (solo decorativos). */
@@ -6,6 +6,11 @@ const STYLE: Record<string, { label: string; from: string; to: string }> = {
   ps5: { label: 'PlayStation 5', from: '#2f6bff', to: '#1237a8' },
   ps4: { label: 'PlayStation 4', from: '#3b82f6', to: '#1e3a8a' },
   'nintendo switch': { label: 'Nintendo Switch', from: '#ff4d5e', to: '#a1111f' },
+  'juegos ps5': { label: 'Juegos PS5', from: '#2f6bff', to: '#1237a8' },
+  'juegos ps4': { label: 'Juegos PS4', from: '#3b82f6', to: '#1e3a8a' },
+  'juegos ps3': { label: 'Juegos PS3', from: '#6366f1', to: '#312e81' },
+  consolas: { label: 'Consolas', from: '#f59e0b', to: '#b45309' },
+  accesorios: { label: 'Accesorios', from: '#a855f7', to: '#6b21a8' },
   xbox: { label: 'Xbox', from: '#34d058', to: '#0b6b2a' },
 }
 
@@ -15,11 +20,19 @@ interface Props {
   platforms: { name: string; count: number }[]
   total: number
   active: string | null
+  unit?: [string, string] // singular y plural
   onChange: (p: string | null) => void
 }
 
+const iconFor = (name: string) => {
+  const k = catKey(name)
+  if (k === 'consolas') return <Tv className="w-5 h-5" />
+  if (k === 'accesorios') return <Headphones className="w-5 h-5" />
+  return <Gamepad2 className="w-5 h-5" />
+}
+
 /** Selector de plataforma en tarjetas grandes (con conteo) en lugar de simples etiquetas. */
-export default function PlatformPicker({ platforms, total, active, onChange }: Props) {
+export default function PlatformPicker({ platforms, total, active, onChange, unit = ['juego', 'juegos'] }: Props) {
   const tile = (key: string | null, title: string, count: number, bg: string, icon: React.ReactNode) => {
     const on = active === key || (key !== null && active !== null && catKey(active) === catKey(key))
     return (
@@ -43,7 +56,7 @@ export default function PlatformPicker({ platforms, total, active, onChange }: P
         <span className="min-w-0">
           <span className="block font-display font-bold text-[15px] leading-tight truncate">{title}</span>
           <span className="block text-xs text-muted">
-            {count} {count === 1 ? 'juego' : 'juegos'}
+            {count} {count === 1 ? unit[0] : unit[1]}
           </span>
         </span>
       </button>
@@ -60,7 +73,7 @@ export default function PlatformPicker({ platforms, total, active, onChange }: P
           s?.label ?? p.name,
           p.count,
           s ? `linear-gradient(135deg,${s.from},${s.to})` : 'linear-gradient(135deg,#64748b,#334155)',
-          <Gamepad2 className="w-5 h-5" />,
+          iconFor(p.name),
         )
       })}
     </div>

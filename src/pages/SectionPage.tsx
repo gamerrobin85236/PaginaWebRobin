@@ -42,7 +42,7 @@ export default function SectionPage() {
   if (loading) return <p className="text-sm text-muted">Cargando...</p>
   if (!section) return <NotFound />
 
-  const isDigital = section.kind === 'digital'
+  const isDigital = section.kind === 'digital' || section.kind === 'physical'
   const q = query.trim().toLowerCase()
   const byQuery = q ? sectionProducts.filter((p) => p.name.toLowerCase().includes(q)) : sectionProducts
   const counts = platforms.map((n) => ({
@@ -86,7 +86,7 @@ export default function SectionPage() {
 
       {isDigital && platforms.length > 0 && (
         <>
-          <PlatformPicker platforms={counts} total={byQuery.length} active={platform} onChange={setPlatform} />
+          <PlatformPicker platforms={counts} total={byQuery.length} active={platform} unit={section.kind === 'digital' ? ['juego', 'juegos'] : ['producto', 'productos']} onChange={setPlatform} />
           <div className="relative mt-3">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
             <input
@@ -141,7 +141,7 @@ export default function SectionPage() {
                       {platformLabel(n)} <span className="text-sm font-normal text-muted">· {list.length}</span>
                     </h2>
                     <button onClick={() => setPlatform(n)} className="text-sm text-primary hover:underline">
-                      Ver solo {platformLabel(n)} →
+                      Ver todo {platformLabel(n)} →
                     </button>
                   </div>
                   <ProductGrid
