@@ -125,3 +125,30 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .wa-ping, .wa-pop { animation: none; }
 }
+
+/* Botón "Explorar" 3D de las portadas */
+.explore-3d {
+  background: linear-gradient(180deg, #a8ff8f 0%, #5be34f 45%, #2fc43f 100%);
+  box-shadow:
+    0 0.45cqw 0 #14892c,
+    0 1.2cqw 2cqw rgba(0, 0, 0, 0.55),
+    0 0 0 0.25cqw rgba(255, 255, 255, 0.18) inset,
+    0 0.3cqw 0.4cqw rgba(255, 255, 255, 0.65) inset;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  overflow: hidden;
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.explore-3d::after {
+  content: '';
+  position: absolute; top: 0; bottom: 0; left: -60%; width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.75), transparent);
+  transform: skewX(-20deg);
+  animation: explore-shine 3.6s ease-in-out infinite;
+}
+@keyframes explore-shine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+.group:hover .explore-3d { transform: translateY(-0.4cqw) scale(1.04); filter: brightness(1.06); }
+.group:active .explore-3d {
+  transform: translateY(0.4cqw);
+  box-shadow: 0 0.05cqw 0 #14892c, 0 0.4cqw 0.8cqw rgba(0,0,0,.5), 0 0.3cqw 0.4cqw rgba(255,255,255,.5) inset;
+}
+@media (prefers-reduced-motion: reduce) { .explore-3d::after { animation: none; } }

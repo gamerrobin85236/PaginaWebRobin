@@ -22,15 +22,23 @@ const BANNERS_BY_SLUG: Record<string, NonNullable<(typeof BANNERS)[Section['kind
   'combos-streaming': { src: '/banners/streaming.webp', w: 1200, h: 675, pos: 'object-center', whole: 'all' },
 }
 
-// Portadas ilustradas completas (ya traen título y botón "Explorar"). Por nombre de categoría primero, luego por tipo.
-const COVERS_BY_SLUG: Record<string, { src: string; w: number; h: number }> = {
-  'combos-streaming': { src: '/portadas/streaming.webp', w: 741, h: 347 },
-  'gift-cards': { src: '/portadas/giftcards.webp', w: 743, h: 347 },
+// Posición (en % de la imagen) del botón "Explorar" dibujado en la portada; se tapa con un botón 3D real.
+interface Cover {
+  src: string
+  w: number
+  h: number
+  btn: { l: number; t: number; w: number; h: number; fs: number }
 }
-const COVERS_BY_KIND: Partial<Record<Section['kind'], { src: string; w: number; h: number }>> = {
-  digital: { src: '/portadas/digitales.webp', w: 496, h: 416 },
-  physical: { src: '/portadas/fisicos.webp', w: 473, h: 416 },
-  subscription: { src: '/portadas/psplus-gamepass.webp', w: 496, h: 416 },
+
+// Portadas ilustradas completas (ya traen título y botón "Explorar"). Por nombre de categoría primero, luego por tipo.
+const COVERS_BY_SLUG: Record<string, Cover> = {
+  'combos-streaming': { src: '/portadas/streaming.webp', w: 741, h: 347, btn: { l: 26.4, t: 86.7, w: 24.2, h: 13.3, fs: 2.7 } },
+  'gift-cards': { src: '/portadas/giftcards.webp', w: 743, h: 347, btn: { l: 23.9, t: 82.0, w: 25.4, h: 14.0, fs: 2.8 } },
+}
+const COVERS_BY_KIND: Partial<Record<Section['kind'], Cover>> = {
+  digital: { src: '/portadas/digitales.webp', w: 496, h: 416, btn: { l: 34.8, t: 88.6, w: 34.0, h: 10.4, fs: 3.4 } },
+  physical: { src: '/portadas/fisicos.webp', w: 473, h: 416, btn: { l: 31.9, t: 88.4, w: 35.4, h: 10.6, fs: 3.7 } },
+  subscription: { src: '/portadas/psplus-gamepass.webp', w: 496, h: 416, btn: { l: 34.4, t: 87.4, w: 34.0, h: 10.6, fs: 3.4 } },
 }
 
 export default function SectionCard({ section, productCount, variant = 'tall' }: SectionCardProps) {
@@ -40,18 +48,33 @@ export default function SectionCard({ section, productCount, variant = 'tall' }:
       <Link
         to={`/seccion/${section.slug}`}
         aria-label={`Explorar ${section.name}`}
-        className="group block overflow-hidden rounded-2xl shadow-[0_10px_30px_-12px_rgb(var(--color-primary)/0.45)] hover:shadow-[0_14px_38px_-10px_rgb(var(--color-primary)/0.7)] hover:-translate-y-1 active:scale-[0.99] transition-all duration-300"
+        className="group block overflow-hidden rounded-2xl shadow-[0_10px_30px_-12px_rgb(var(--color-primary)/0.45)] hover:shadow-[0_14px_38px_-10px_rgb(var(--color-primary)/0.7)] hover:-translate-y-1 transition-all duration-300 [transform-style:preserve-3d]"
       >
-        <img
-          src={cover.src}
-          alt={section.name}
-          width={cover.w}
-          height={cover.h}
-          loading="lazy"
-          decoding="async"
-          style={{ aspectRatio: `${cover.w} / ${cover.h}` }}
-          className="w-full h-auto object-cover group-hover:scale-[1.03] transition-transform duration-500"
-        />
+        <div className="relative [container-type:inline-size]" style={{ aspectRatio: `${cover.w} / ${cover.h}` }}>
+          <img
+            src={cover.src}
+            alt={section.name}
+            width={cover.w}
+            height={cover.h}
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          {/* Botón 3D real encima del dibujado: relieve, brillo que pasa y se "hunde" al tocar */}
+          <span
+            className="explore-3d absolute flex items-center justify-center gap-[0.5em] rounded-full font-display font-bold text-primary-ink"
+            style={{
+              left: `${cover.btn.l}%`,
+              top: `${cover.btn.t}%`,
+              width: `${cover.btn.w}%`,
+              height: `${cover.btn.h}%`,
+              fontSize: `${cover.btn.fs}cqw`,
+            }}
+          >
+            <span className="relative z-10">Explorar</span>
+            <ArrowRight className="relative z-10 h-[1.1em] w-[1.1em] transition-transform duration-300 group-hover:translate-x-1" />
+          </span>
+        </div>
       </Link>
     )
   }

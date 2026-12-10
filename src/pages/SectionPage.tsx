@@ -4,6 +4,7 @@ import { ArrowLeft, Search } from 'lucide-react'
 import { useCatalog } from '../hooks/CatalogContext'
 import { useCartContext } from '../hooks/CartContext'
 import ProductGrid from '../components/ProductGrid'
+import { sectionIcon } from '../lib/icons'
 import PlatformPicker, { platformLabel } from '../components/PlatformPicker'
 import NotFound from './NotFound'
 import { PHYSICAL_CATEGORIES, catKey } from '../lib/kinds'
@@ -42,6 +43,7 @@ export default function SectionPage() {
   if (loading) return <p className="text-sm text-muted">Cargando...</p>
   if (!section) return <NotFound />
 
+  const SectionIcon = sectionIcon(section.icon)
   const isDigital = section.kind === 'digital' || section.kind === 'physical'
   const q = query.trim().toLowerCase()
   const byQuery = q ? sectionProducts.filter((p) => p.name.toLowerCase().includes(q)) : sectionProducts
@@ -58,31 +60,34 @@ export default function SectionPage() {
         Volver al inicio
       </Link>
 
-      {section.kind === 'digital' ? (
-        // Banner suave: la imagen queda difuminada y se funde con el fondo para que el título se lea bien.
-        <div className="relative mt-4 overflow-hidden rounded-2xl border border-line isolate">
-          <img
-            src="/banners/consolas.webp"
-            alt=""
-            aria-hidden="true"
-            width={1088}
-            height={606}
-            decoding="async"
-            className="absolute inset-0 -z-10 w-full h-full object-cover scale-110 blur-[3px] opacity-60"
-          />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-bg/90 via-bg/55 to-bg/20" />
-          <div className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-gradient-to-t from-bg to-transparent" />
-          <div className="px-5 py-8 sm:px-8 sm:py-12 max-w-xl">
-            <h1 className="font-display font-bold text-3xl sm:text-4xl leading-tight">{section.name}</h1>
-            <p className="text-ink/80 mt-2 text-sm sm:text-base">{section.description}</p>
+      {/* Panel de la sección: fondo oscuro con brillo verde y cuadrícula suave */}
+      <div className="relative mt-4 overflow-hidden rounded-3xl border border-primary/25 bg-surface isolate">
+        <div
+          className="absolute inset-0 -z-10 opacity-[0.35]"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgb(var(--color-primary)/0.10) 1px,transparent 1px),linear-gradient(90deg,rgb(var(--color-primary)/0.10) 1px,transparent 1px)',
+            backgroundSize: '28px 28px',
+            maskImage: 'radial-gradient(ellipse at 85% 0%, #000 0%, transparent 70%)',
+            WebkitMaskImage: 'radial-gradient(ellipse at 85% 0%, #000 0%, transparent 70%)',
+          }}
+        />
+        <div className="absolute -top-24 -right-16 -z-10 h-64 w-64 rounded-full bg-primary/25 blur-3xl" />
+        <div className="absolute -bottom-28 -left-10 -z-10 h-56 w-56 rounded-full bg-primary/10 blur-3xl" />
+        <div className="flex items-center gap-4 p-5 sm:p-7">
+          <span className="shrink-0 grid place-items-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-primary to-primary/60 text-primary-ink shadow-[0_8px_20px_-6px_rgb(var(--color-primary)/0.7),inset_0_1px_0_rgba(255,255,255,0.35)]">
+            <SectionIcon className="w-7 h-7 sm:w-8 sm:h-8" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="font-display font-bold text-2xl sm:text-4xl leading-tight">{section.name}</h1>
+            {section.description && <p className="text-muted mt-1 text-sm sm:text-base line-clamp-3">{section.description}</p>}
+            <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+              {sectionProducts.length} producto{sectionProducts.length === 1 ? '' : 's'}
+            </span>
           </div>
         </div>
-      ) : (
-        <>
-          <h1 className="font-display font-bold text-3xl mt-4">{section.name}</h1>
-          <p className="text-muted mt-1">{section.description}</p>
-        </>
-      )}
+      </div>
 
       {isDigital && platforms.length > 0 && (
         <>
