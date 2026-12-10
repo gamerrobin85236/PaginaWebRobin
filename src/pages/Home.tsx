@@ -31,30 +31,16 @@ export default function Home() {
           <p className="mt-8 text-sm text-muted">Todavía no hay secciones publicadas.</p>
         )}
 
-        <div className="mt-6 grid gap-3 grid-cols-2 md:grid-cols-6 max-w-md md:max-w-3xl">
-          {sections.map((section, i) => {
-            // Fila de arriba: 3 tarjetas altas. Resto: tarjetas anchas de a dos (la última sola ocupa todo el ancho).
-            const tall = i < 3
-            const rest = sections.length - 3
-            const lastAlone = !tall && rest % 2 === 1 && i === sections.length - 1
-            // Celular: 2 columnas (la tercera alta va centrada); las anchas ocupan todo el ancho. Computador: 6 columnas.
-            const span = tall
-              ? i === 2
-                ? 'col-span-2 w-1/2 justify-self-center md:w-auto md:justify-self-auto md:col-span-2'
-                : 'col-span-1 md:col-span-2'
-              : lastAlone
-                ? 'col-span-2 md:col-span-6'
-                : 'col-span-2 md:col-span-3'
-            return (
-              <div key={section.id} className={span}>
-                <SectionCard
-                  variant={tall ? 'tall' : 'wide'}
-                  section={section}
-                  productCount={counts.get(section.id) ?? 0}
-                />
-              </div>
-            )
-          })}
+        {/* Todas las tarjetas del mismo tamaño; la última fila queda centrada. 2 columnas en celular, 3 en computador. */}
+        <div className="mt-6 flex flex-wrap justify-center gap-3 sm:gap-5">
+          {sections.map((section) => (
+            <div
+              key={section.id}
+              className="w-[calc(50%-0.375rem)] sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.84rem)]"
+            >
+              <SectionCard section={section} productCount={counts.get(section.id) ?? 0} />
+            </div>
+          ))}
         </div>
       </section>
 
