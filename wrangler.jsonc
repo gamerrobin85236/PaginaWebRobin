@@ -17,8 +17,8 @@
     // Remitente de los correos. El dominio debe estar verificado en Resend.
     "EMAIL_FROM": "Gamer Robin <pedidos@robingames.shop>",
     "SUPABASE_URL": "https://crpkfnyoiroeapnhlhyq.supabase.co",
-    // PRUEBAS. Para cobrar de verdad, cambiar por la llave de producción: pub_prod_yqT7cQoKLazQB0qqbw4EnYqHpVNu2Qhl
-    // (y poner los secretos prod_integrity_ y prod_events_ en Cloudflare).
-    "WOMPI_PUBLIC_KEY": "pub_test_doxENR37St3FEG3SYiEtwffJZ5EJOLd7"
+    // PRODUCCIÓN: pagos reales. Los secretos prod_integrity_ y prod_events_ están en Cloudflare (Variables and Secrets).
+    // Para volver a pruebas: pub_test_doxENR37St3FEG3SYiEtwffJZ5EJOLd7 (con sus secretos test_integrity_ y test_events_).
+    "WOMPI_PUBLIC_KEY": "pub_prod_yqT7cQoKLazQB0qqbw4EnYqHpVNu2Qhl"
   }
 }
