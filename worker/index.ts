@@ -20,6 +20,8 @@ interface Env {
   WHATSAPP_NUMBER?: string
 }
 
+// Video con los pasos para instalar el juego (se incluye en el correo de las cuentas principales).
+const INSTALL_GUIDE_URL = 'https://youtu.be/_pYcSaiqano'
 const WOMPI_CHECKOUT = 'https://checkout.wompi.co/p/'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -452,7 +454,7 @@ function renderEmail(env: Env, texts: EmailTexts, data: MailData): { subject: st
           (a) => `<table role="presentation" style="width:100%;border:1px solid #bfe6cb;background:#f1fbf4;border-radius:10px;margin:8px 0" cellspacing="0" cellpadding="10"><tr><td>
 <p style="margin:0 0 4px;color:#0a7a3a;font-size:12px;font-weight:bold">CUENTA ${a.account_type === 'secundaria' ? 'SECUNDARIA' : 'PRINCIPAL'}</p>
 <table role="presentation" cellspacing="0" cellpadding="0" style="width:100%">${field('Correo / usuario', a.login)}${field('Contraseña', a.secret)}${a.verification_code ? field('Código de verificación', a.verification_code) : ''}</table>
-${a.notes ? `<p style="margin:6px 0 0;color:#444;font-size:12px">${esc(a.notes)}</p>` : ''}</td></tr></table>`,
+${a.notes ? `<p style="margin:6px 0 0;color:#444;font-size:12px">${esc(a.notes)}</p>` : ''}${a.account_type === 'secundaria' ? '' : `<p style="margin:10px 0 0"><a href="${INSTALL_GUIDE_URL}" style="display:inline-block;background:#0a7a3a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:13px;padding:9px 16px;border-radius:999px">&#9654; Pasos de instalación</a></p>`}</td></tr></table>`,
         )
         .join('')
       return `<div style="margin:18px 0"><p style="margin:0 0 6px;font-weight:bold">${title}</p>${cards}</div>`

@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { Check, Copy, MessageCircle } from 'lucide-react'
+import { Check, Copy, MessageCircle, PlayCircle } from 'lucide-react'
 import { STORE_CONFIG } from '../config/store'
 import { useCartContext } from '../hooks/CartContext'
 import { fetchOrder, type DeliveredAccount, type OrderView } from '../lib/checkoutApi'
 import { formatPrice } from '../utils/formatPrice'
 import { buildWhatsAppLink } from '../utils/whatsapp'
+
+// Video con los pasos para instalar el juego (solo se muestra en las cuentas principales).
+const INSTALL_GUIDE_URL = 'https://youtu.be/_pYcSaiqano'
 
 const POLL_MS = 3000
 const MAX_POLLS = 40 // ~2 minutos esperando la confirmación del banco
@@ -53,6 +56,17 @@ function AccountCard({ acc }: { acc: DeliveredAccount }) {
       <Field label="Contraseña" value={acc.secret} />
       {acc.code && <Field label="Código de verificación" value={acc.code} />}
       {acc.notes && <p className="text-xs text-muted whitespace-pre-line">{acc.notes}</p>}
+      {acc.type !== 'secundaria' && (
+        <a
+          href={INSTALL_GUIDE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-1 inline-flex items-center justify-center gap-2 rounded-xl border border-primary/50 px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/10"
+        >
+          <PlayCircle className="w-4 h-4" />
+          Pasos de instalación
+        </a>
+      )}
     </div>
   )
 }

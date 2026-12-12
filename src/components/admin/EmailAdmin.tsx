@@ -119,6 +119,7 @@ export default function EmailAdmin() {
               <p className="font-mono font-bold">ClaveDeEjemplo123</p>
               <p className="mt-1 text-[#6b7a70]">Código de verificación</p>
               <p className="font-mono font-bold">123456</p>
+              <span className="mt-2 inline-block rounded-full bg-[#0a7a3a] px-3 py-1.5 text-[11px] font-bold text-white">▶ Pasos de instalación</span>
             </div>
             <p className="text-xs mt-4 whitespace-pre-line text-[#333]">{fill(form.footer)}</p>
             <div className="mt-3 flex gap-2 flex-wrap text-xs font-bold">
