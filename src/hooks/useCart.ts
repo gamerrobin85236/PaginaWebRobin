@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { AccountType, PriceOption, Product } from '../lib/types'
+import { onlySecondary } from '../utils/pricing'
 
 export interface CartItem {
   product: Product
@@ -46,7 +47,7 @@ export function useCart() {
 
   const addItem = useCallback(
     (product: Product, accountType: AccountType = 'principal', quantity = 1, option?: PriceOption) => {
-      const added: CartItem = { product, accountType, option, quantity }
+      const added: CartItem = { product, accountType: onlySecondary(product) ? 'secundaria' : accountType, option, quantity }
       setItems((current) => {
         const key = lineKey(added)
         const existing = current.find((item) => lineKey(item) === key)

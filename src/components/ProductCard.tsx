@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Plus, Package } from 'lucide-react'
 import type { Product } from '../lib/types'
 import { formatPrice } from '../utils/formatPrice'
-import { hasOptions, isSoldOut } from '../utils/pricing'
+import { hasOptions, isSoldOut, onlySecondary } from '../utils/pricing'
 import ProductImage from './ProductImage'
 
 interface ProductCardProps {
@@ -60,10 +60,10 @@ export default function ProductCard({ product, onAdd, className = '', eager = fa
             {product.stock !== undefined && product.stock > 0 && product.stock <= 3 && (
               <p className="text-xs text-accent">Quedan {product.stock}</p>
             )}
-            {product.priceSecondary && (
-              <p className="text-xs text-muted">
-                Secundaria: {formatPrice(product.priceSecondary)}
-              </p>
+            {onlySecondary(product) ? (
+              <p className="text-xs text-muted">Cuenta secundaria</p>
+            ) : (
+              product.priceSecondary && <p className="text-xs text-muted">Secundaria: {formatPrice(product.priceSecondary)}</p>
             )}
           </div>
         </div>

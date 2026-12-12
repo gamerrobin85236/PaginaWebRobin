@@ -4,6 +4,7 @@ import { addAccounts, saveProduct, saveProductWithId, type ProductInput } from '
 import AccountRowsEditor, { emptyAccount, readAccounts, type AccountDraft } from './AccountRowsEditor'
 import { PHYSICAL_CATEGORIES, PLATFORMS } from '../../lib/kinds'
 import { uploadImage } from '../../lib/storage'
+import { onlySecondary } from '../../utils/pricing'
 import { slugify } from '../../utils/slugify'
 import ImageField from './ImageField'
 import Modal from './Modal'
@@ -41,6 +42,8 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
   const [priceSecondary, setPriceSecondary] = useState(
     product?.priceSecondary != null ? String(product.priceSecondary) : '',
   )
+  // Juego digital que solo tiene cuenta secundaria (se guarda con el mismo precio en principal y secundaria).
+  const [onlySec, setOnlySec] = useState(product ? onlySecondary(product) : false)
   const [platform, setPlatform] = useState(product?.platform ?? (kind === 'digital' ? PLATFORMS[0] : ''))
   const [platforms, setPlatforms] = useState<string[]>([]) // solo al crear un digital
   const [stock, setStock] = useState(product?.stock != null ? String(product.stock) : '1')
@@ -104,13 +107,16 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
       }
       basePrice = Math.min(...parsedOptions.map((o) => o.price))
     } else {
-      basePrice = Number(price)
-      if (!price || Number.isNaN(basePrice) || basePrice < 0) return setError('Escribe un precio válido.')
+      const raw = kind === 'digital' && onlySec ? priceSecondary : price
+      basePrice = Number(raw)
+      if (!raw || Number.isNaN(basePrice) || basePrice <= 0) return setError('Escribe un precio válido.')
       parsedOptions = []
     }
     if (kind === 'digital') {
       if (!saleMode) return setError('Elige cómo vas a vender este juego (ver "¿Cómo lo vendes?").')
-      if (priceSecondary) {
+      if (onlySec) {
+        secondary = basePrice
+      } else if (priceSecondary) {
         secondary = Number(priceSecondary)
         if (Number.isNaN(secondary) || secondary < 0) return setError('El precio de la cuenta secundaria no es válido.')
       }
@@ -370,13 +376,32 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
           )
         ) : (
           <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
-            <div>
-              <label className="text-xs text-muted">{kind === 'digital' ? 'Precio cuenta principal' : 'Precio'}</label>
-              <input type="number" inputMode="numeric" className={inputCls} value={price} onChange={(e) => setPrice(e.target.value)} />
-            </div>
+            {kind === 'digital' && (
+              <label className="min-[420px]:col-span-2 flex items-start gap-3 rounded-xl border border-line p-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={onlySec}
+                  onChange={(e) => {
+                    setOnlySec(e.target.checked)
+                    if (e.target.checked) setAccDrafts((d) => d.map((x) => ({ ...x, type: 'secundaria' })))
+                  }}
+                />
+                <span>
+                  <span className="block text-sm font-semibold">Este juego solo tiene cuenta secundaria</span>
+                  <span className="block text-xs text-muted">El cliente solo verá la cuenta secundaria, con un solo precio.</span>
+                </span>
+              </label>
+            )}
+            {!(kind === 'digital' && onlySec) && (
+              <div>
+                <label className="text-xs text-muted">{kind === 'digital' ? 'Precio cuenta principal' : 'Precio'}</label>
+                <input type="number" inputMode="numeric" className={inputCls} value={price} onChange={(e) => setPrice(e.target.value)} />
+              </div>
+            )}
             {kind === 'digital' && (
               <div>
-                <label className="text-xs text-muted">Precio cuenta secundaria (opcional)</label>
+                <label className="text-xs text-muted">{onlySec ? 'Precio cuenta secundaria' : 'Precio cuenta secundaria (opcional)'}</label>
                 <input
                   type="number"
                   inputMode="numeric"

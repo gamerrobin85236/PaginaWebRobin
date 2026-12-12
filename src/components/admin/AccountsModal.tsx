@@ -13,6 +13,7 @@ import {
 } from '../../lib/adminApi'
 import { isPlayStation } from '../../lib/platform'
 import { useScrollLock } from '../../hooks/useScrollLock'
+import { onlySecondary } from '../../utils/pricing'
 import AccountRowsEditor, { emptyAccount, readAccounts, type AccountDraft } from './AccountRowsEditor'
 
 const fieldCls =
@@ -214,7 +215,7 @@ export default function AccountsModal({ product, onClose }: { product: Product; 
   const [buyers, setBuyers] = useState<Map<string, { ref: string; name: string }>>(new Map())
   const [loading, setLoading] = useState(true)
   const [view, setView] = useState<View>('available')
-  const [drafts, setDrafts] = useState<AccountDraft[]>([emptyAccount()])
+  const [drafts, setDrafts] = useState<AccountDraft[]>([emptyAccount(onlySecondary(product) ? 'secundaria' : 'principal')])
   const [notes, setNotes] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -250,7 +251,7 @@ export default function AccountsModal({ product, onClose }: { product: Product; 
     const err = await addAccounts(product.id, read.rows, notes.trim())
     setSaving(false)
     if (err) return setError(err)
-    setDrafts([emptyAccount()])
+    setDrafts([emptyAccount(onlySecondary(product) ? 'secundaria' : 'principal')])
     setNotes('')
     setInfo(`Se agregaron ${read.rows.length} cuenta(s). Ya están disponibles para vender.`)
     setView('available')

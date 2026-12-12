@@ -4,7 +4,7 @@ import { ArrowLeft, MessageCircle, Minus, Plus, ShoppingCart, Package } from 'lu
 import { useCatalog } from '../hooks/CatalogContext'
 import { useCartContext } from '../hooks/CartContext'
 import { isOnlineOnly, type AccountType } from '../lib/types'
-import { accountOut, isSoldOut } from '../utils/pricing'
+import { onlySecondary, accountOut, isSoldOut } from '../utils/pricing'
 import { formatPrice } from '../utils/formatPrice'
 import { buildProductWhatsAppMessage, buildWhatsAppLink } from '../utils/whatsapp'
 import ProductImage from '../components/ProductImage'
@@ -43,11 +43,13 @@ export default function ProductPage() {
   const outOf = (t: AccountType) => accountOut(product, t)
   // Si la cuenta elegida se agotó pero hay de la otra, se pasa a la otra automáticamente.
   const other: AccountType = acctSel === 'principal' ? 'secundaria' : 'principal'
-  const type: AccountType =
-    outOf(acctSel) && Boolean(product.priceSecondary) && !outOf(other) ? other : acctSel
+  const solo = onlySecondary(product) && options.length === 0
+  const type: AccountType = solo
+    ? 'secundaria'
+    : outOf(acctSel) && Boolean(product.priceSecondary) && !outOf(other) ? other : acctSel
   const soldOut = isSoldOut(product) || (options.length === 0 && outOf(type)) || (grouped && !option)
   const maxQty = Math.min(product.stock ?? Infinity, product.accountStock?.[type] ?? Infinity)
-  const hasSecondary = Boolean(product.priceSecondary) && options.length === 0
+  const hasSecondary = Boolean(product.priceSecondary) && options.length === 0 && !solo
   const unitPrice = option
     ? option.price
     : type === 'secundaria' && product.priceSecondary
@@ -86,6 +88,12 @@ export default function ProductPage() {
           <p className="text-muted text-sm mt-4 whitespace-pre-line">
             {product.description || 'Sin descripción disponible.'}
           </p>
+
+          {solo && (
+            <p className="mt-4 inline-flex self-start rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+              Cuenta secundaria
+            </p>
+          )}
 
           {hasSecondary && (
             <div className="mt-6">

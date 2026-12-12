@@ -159,7 +159,7 @@ async function priceCart(env: Env, rawItems: unknown): Promise<{ lines: OrderLin
       if (!opt) return json({ error: `Elige una opción para "${p.name}".` }, 400)
       unit = Number(opt.price)
       optionLabel = opt.label
-    } else if (w.accountType === 'secundaria') {
+    } else if (w.accountType === 'secundaria' || (p.price_secondary !== null && Number(p.price_secondary) === Number(p.price))) {
       if (p.price_secondary === null) return json({ error: `"${p.name}" no tiene cuenta secundaria.` }, 409)
       unit = Number(p.price_secondary)
       accountType = 'secundaria'

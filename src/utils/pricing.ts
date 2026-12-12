@@ -2,6 +2,9 @@ import type { AccountType, Product } from '../lib/types'
 
 export const hasOptions = (p: Product): boolean => (p.options?.length ?? 0) > 0
 
+/** Juego que solo se vende como cuenta secundaria: se guarda con el mismo precio en principal y secundaria. */
+export const onlySecondary = (p: Product): boolean => p.priceSecondary != null && p.priceSecondary === p.price
+
 /** ¿Se acabaron las cuentas de este tipo? (solo aplica a entrega automática) */
 export const accountOut = (p: Product, type: AccountType): boolean =>
   p.accountStock !== undefined && p.accountStock[type] === 0
@@ -10,6 +13,7 @@ export const accountOut = (p: Product, type: AccountType): boolean =>
 export function isSoldOut(p: Product): boolean {
   if (p.stock === 0) return true
   if (p.accountStock) {
+    if (onlySecondary(p)) return accountOut(p, 'secundaria')
     return accountOut(p, 'principal') && (!p.priceSecondary || accountOut(p, 'secundaria'))
   }
   return false
