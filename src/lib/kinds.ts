@@ -24,7 +24,7 @@ export const KIND_HELP: Record<SectionKind, string> = {
   generic: 'Productos con un precio simple.',
 }
 
-export const PLATFORMS = ['PS4', 'PS5', 'Nintendo Switch', 'Xbox'] as const
+export const PLATFORMS = ['PS4', 'PS5', 'Nintendo Switch', 'Nintendo Switch 2', 'Xbox'] as const
 
 /** Apartados de "Físicos y consolas". El orden de esta lista es el orden de los botones en la página. */
 export const PHYSICAL_CATEGORIES = [

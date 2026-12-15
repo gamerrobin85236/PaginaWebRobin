@@ -8,7 +8,7 @@ import PlatformPicker, { platformLabel } from '../components/PlatformPicker'
 import NotFound from './NotFound'
 import { PHYSICAL_CATEGORIES, catKey } from '../lib/kinds'
 
-const DIGITAL_ORDER = ['PS5', 'PS4', 'Nintendo Switch', 'Xbox']
+const DIGITAL_ORDER = ['PS5', 'PS4', 'Nintendo Switch', 'Nintendo Switch 2', 'Xbox']
 
 export default function SectionPage() {
   const { slug } = useParams<{ slug: string }>()

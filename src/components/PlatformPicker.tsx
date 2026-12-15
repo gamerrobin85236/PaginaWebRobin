@@ -6,12 +6,22 @@ const STYLE: Record<string, { label: string; from: string; to: string }> = {
   ps5: { label: 'PlayStation 5', from: '#2f6bff', to: '#1237a8' },
   ps4: { label: 'PlayStation 4', from: '#3b82f6', to: '#1e3a8a' },
   'nintendo switch': { label: 'Nintendo Switch', from: '#ff4d5e', to: '#a1111f' },
+  'nintendo switch 2': { label: 'Nintendo Switch 2', from: '#ff4d5e', to: '#a1111f' },
   'juegos ps5': { label: 'Juegos PS5', from: '#2f6bff', to: '#1237a8' },
   'juegos ps4': { label: 'Juegos PS4', from: '#3b82f6', to: '#1e3a8a' },
   'juegos ps3': { label: 'Juegos PS3', from: '#6366f1', to: '#312e81' },
   consolas: { label: 'Consolas', from: '#f59e0b', to: '#b45309' },
   accesorios: { label: 'Accesorios', from: '#a855f7', to: '#6b21a8' },
   xbox: { label: 'Xbox', from: '#34d058', to: '#0b6b2a' },
+}
+
+/** Logo de cada plataforma de videojuegos digitales. */
+const LOGO: Record<string, string> = {
+  ps5: '/plataformas/ps5.webp',
+  ps4: '/plataformas/ps4.webp',
+  xbox: '/plataformas/xbox.webp',
+  'nintendo switch': '/plataformas/nintendo-switch.webp',
+  'nintendo switch 2': '/plataformas/nintendo-switch-2.webp',
 }
 
 export const platformLabel = (p: string): string => STYLE[catKey(p)]?.label ?? p
@@ -33,7 +43,7 @@ const iconFor = (name: string) => {
 
 /** Selector de plataforma en tarjetas grandes (con conteo) en lugar de simples etiquetas. */
 export default function PlatformPicker({ platforms, total, active, onChange, unit = ['juego', 'juegos'] }: Props) {
-  const tile = (key: string | null, title: string, count: number, bg: string, icon: React.ReactNode) => {
+  const tile = (key: string | null, title: string, count: number, bg: string, icon: React.ReactNode, logo?: string) => {
     const on = active === key || (key !== null && active !== null && catKey(active) === catKey(key))
     return (
       <button
@@ -48,10 +58,10 @@ export default function PlatformPicker({ platforms, total, active, onChange, uni
         }`}
       >
         <span
-          className="shrink-0 grid place-items-center w-11 h-11 rounded-xl text-white shadow-inner"
+          className="shrink-0 grid place-items-center w-14 h-14 rounded-xl text-white shadow-inner overflow-hidden"
           style={{ background: bg }}
         >
-          {icon}
+          {logo ? <img src={logo} alt="" width={56} height={56} loading="lazy" className="w-full h-full object-cover" /> : icon}
         </span>
         <span className="min-w-0">
           <span className="block font-display font-bold text-[15px] leading-tight truncate">{title}</span>
@@ -74,6 +84,7 @@ export default function PlatformPicker({ platforms, total, active, onChange, uni
           p.count,
           s ? `linear-gradient(135deg,${s.from},${s.to})` : 'linear-gradient(135deg,#64748b,#334155)',
           iconFor(p.name),
+          LOGO[catKey(p.name)],
         )
       })}
     </div>
