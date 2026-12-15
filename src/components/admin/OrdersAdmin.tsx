@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Check, Copy, MessageCircle, RefreshCw } from 'lucide-react'
-import { fetchOrders, markOrderDelivered, markOrderShipped, retryDelivery, type AdminOrder, type OrderStatus } from '../../lib/adminApi'
+import { deliverOrder, fetchOrders, markOrderDelivered, markOrderShipped, retryDelivery, type AdminOrder, type DeliveryInput, type OrderStatus } from '../../lib/adminApi'
 import { formatPrice } from '../../utils/formatPrice'
 import { buildWhatsAppLink } from '../../utils/whatsapp'
 
@@ -75,6 +75,43 @@ function CopyShipping({ o }: { o: AdminOrder }) {
   )
 }
 
+/** Formulario para escribir los datos de acceso de cada producto de entrega manual y enviarlos por correo. */
+function DeliveryForm({ o, busy, onSend }: { o: AdminOrder; busy: boolean; onSend: (items: DeliveryInput[]) => void }) {
+  const manual = o.items.filter((i) => i.fulfillment === 'manual')
+  const [vals, setVals] = useState<Record<string, DeliveryInput>>({})
+  const get = (id: string): DeliveryInput => vals[id] ?? { itemId: id, login: '', secret: '', code: '', notes: '' }
+  const set = (id: string, patch: Partial<DeliveryInput>) => setVals((v) => ({ ...v, [id]: { ...get(id), ...patch } }))
+  const ready = manual.length > 0 && manual.every((i) => get(i.id).login.trim() && get(i.id).secret.trim())
+  const field = 'rounded-lg bg-bg border border-line px-3 py-2 text-sm focus:outline-none focus:border-primary w-full'
+  if (manual.length === 0) return null
+  return (
+    <div className="rounded-lg border border-primary/50 bg-primary/5 p-3 flex flex-col gap-3 w-full">
+      <p className="text-xs font-semibold text-primary">📧 Enviar los datos al cliente ({o.email})</p>
+      {manual.map((i) => (
+        <div key={i.id} className="flex flex-col gap-2">
+          <p className="text-sm font-semibold">
+            {i.name}
+            {i.option ? ` · ${i.option}` : ''}
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <input className={field} placeholder="Correo o usuario *" maxLength={200} value={get(i.id).login} onChange={(e) => set(i.id, { login: e.target.value })} />
+            <input className={field} placeholder="Contraseña *" maxLength={200} value={get(i.id).secret} onChange={(e) => set(i.id, { secret: e.target.value })} />
+            <input className={field} placeholder="Perfil / PIN (opcional)" maxLength={500} value={get(i.id).code} onChange={(e) => set(i.id, { code: e.target.value })} />
+            <input className={field} placeholder="Notas para el cliente (opcional)" maxLength={1000} value={get(i.id).notes} onChange={(e) => set(i.id, { notes: e.target.value })} />
+          </div>
+        </div>
+      ))}
+      <button
+        disabled={busy || !ready}
+        onClick={() => onSend(manual.map((i) => get(i.id)))}
+        className="rounded-lg bg-primary text-primary-ink px-3.5 py-2.5 text-xs font-semibold disabled:opacity-50 self-start"
+      >
+        {busy ? 'Enviando...' : 'Enviar por correo y marcar entregado'}
+      </button>
+    </div>
+  )
+}
+
 function whatsappTo(phone: string, text: string): string {
   // Los celulares colombianos se guardan con 10 dígitos; se les antepone el 57.
   const digits = phone.replace(/\D/g, '')
@@ -90,8 +127,8 @@ export default function OrdersAdmin({ productIds, title = 'Pedidos', physical = 
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
 
-  const load = useCallback(() => {
-    setLoading(true)
+  const load = useCallback((silent?: boolean) => {
+    if (silent !== true) setLoading(true)
     fetchOrders()
       .then((o) => {
         setOrders(
@@ -106,7 +143,12 @@ export default function OrdersAdmin({ productIds, title = 'Pedidos', physical = 
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Error'))
       .finally(() => setLoading(false))
   }, [productIds])
-  useEffect(load, [load])
+  useEffect(() => {
+    load()
+    const t = window.setInterval(() => load(true), 30_000) // revisa pedidos nuevos cada 30 s
+    return () => window.clearInterval(t)
+  }, [load])
+  const [notice, setNotice] = useState<string | null>(null)
 
   async function act(id: string, run: () => Promise<string | null>) {
     setBusy(id)
@@ -114,6 +156,19 @@ export default function OrdersAdmin({ productIds, title = 'Pedidos', physical = 
     setBusy(null)
     if (err) setError(err)
     load()
+  }
+
+  async function send(o: AdminOrder, items?: DeliveryInput[]) {
+    setBusy(o.id)
+    setNotice(null)
+    const r = await deliverOrder(o.id, items ? { items } : { resend: true })
+    setBusy(null)
+    if (r.error) setError(r.error)
+    else {
+      setError(null)
+      setNotice(r.warning ?? `Listo: enviado a ${o.email}${items ? ' y marcado como entregado.' : '.'}`)
+    }
+    load(true)
   }
 
   const visible = orders.filter((o) => !filter || o.status === filter)
@@ -124,7 +179,7 @@ export default function OrdersAdmin({ productIds, title = 'Pedidos', physical = 
     <div>
       <div className="flex items-center justify-between gap-3 mb-4">
         <h2 className="font-display font-bold text-xl">{title}</h2>
-        <button onClick={load} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-primary">
+        <button onClick={() => load()} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-primary">
           <RefreshCw className="w-4 h-4" /> Actualizar
         </button>
       </div>
@@ -139,6 +194,7 @@ export default function OrdersAdmin({ productIds, title = 'Pedidos', physical = 
       </div>
 
       {error && <p className="text-sm text-red-400 mb-3">{error}</p>}
+      {notice && <p className="text-sm text-primary mb-3">{notice}</p>}
       {loading && <p className="text-sm text-muted">Cargando...</p>}
       {!loading && visible.length === 0 && <p className="text-sm text-muted">No hay pedidos en esta lista.</p>}
 
@@ -212,6 +268,18 @@ export default function OrdersAdmin({ productIds, title = 'Pedidos', physical = 
                 >
                   <MessageCircle className="w-3.5 h-3.5" /> Escribir al cliente
                 </a>
+              )}
+              {!o.shipping && (o.status === 'pagado' || o.status === 'requiere_atencion') && o.items.some((i) => i.fulfillment === 'manual') && (
+                <DeliveryForm o={o} busy={busy === o.id} onSend={(items) => void send(o, items)} />
+              )}
+              {!o.shipping && o.status === 'entregado' && o.email && (
+                <button
+                  disabled={busy === o.id}
+                  onClick={() => void send(o)}
+                  className="rounded-lg border border-line px-3.5 py-2.5 text-xs text-muted hover:text-primary disabled:opacity-50"
+                >
+                  Reenviar correo al cliente
+                </button>
               )}
               {o.status === 'requiere_atencion' && (
                 <button

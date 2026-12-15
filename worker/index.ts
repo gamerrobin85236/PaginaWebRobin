@@ -426,6 +426,7 @@ interface MailItem {
   accounts: MailAccount[]
 }
 interface MailData {
+  shipping?: boolean // pedido con envío físico
   ref: string
   name: string
   total: number
@@ -437,7 +438,8 @@ function fill(text: string, data: MailData): string {
   return text.replace(/\{nombre\}/g, data.name.split(' ')[0]).replace(/\{pedido\}/g, data.ref)
 }
 
-function renderEmail(env: Env, texts: EmailTexts, data: MailData): { subject: string; html: string } {
+function renderEmail(env: Env, textsIn: EmailTexts, data: MailData): { subject: string; html: string } {
+  let texts = textsIn
   const para = (t: string) => esc(fill(t, data)).replace(/\n/g, '<br>')
   const field = (label: string, value: string) =>
     `<tr><td style="padding:6px 0;color:#6b7a70;font-size:12px;width:130px;vertical-align:top">${esc(label)}</td><td style="padding:6px 0;font-family:Consolas,monospace;font-size:15px;color:#111;word-break:break-all"><b>${esc(value)}</b></td></tr>`
@@ -446,21 +448,34 @@ function renderEmail(env: Env, texts: EmailTexts, data: MailData): { subject: st
     .map((it) => {
       const title = `${esc(it.product_name)}${it.option_label ? ` · ${esc(it.option_label)}` : ''} <span style="color:#6b7a70">x${it.quantity}</span>`
       if (it.accounts.length === 0) {
-        const msg = it.fulfillment === 'auto' ? 'Estamos preparando tu cuenta; te escribiremos muy pronto.' : 'Te lo enviaremos por WhatsApp en breve.'
+        const msg = data.shipping
+          ? 'Estamos preparando tu envío; te avisaremos cuando salga.'
+          : 'Estamos preparando tus datos de acceso. Te los enviaremos a este mismo correo en un momento.'
         return `<div style="margin:18px 0"><p style="margin:0 0 6px;font-weight:bold">${title}</p><p style="margin:0;color:#6b7a70;font-size:13px">${msg}</p></div>`
       }
       const cards = it.accounts
         .map(
           (a) => `<table role="presentation" style="width:100%;border:1px solid #bfe6cb;background:#f1fbf4;border-radius:10px;margin:8px 0" cellspacing="0" cellpadding="10"><tr><td>
-<p style="margin:0 0 4px;color:#0a7a3a;font-size:12px;font-weight:bold">CUENTA ${a.account_type === 'secundaria' ? 'SECUNDARIA' : 'PRINCIPAL'}</p>
-<table role="presentation" cellspacing="0" cellpadding="0" style="width:100%">${field('Correo / usuario', a.login)}${field('Contraseña', a.secret)}${a.verification_code ? field('Código de verificación', a.verification_code) : ''}</table>
-${a.notes ? `<p style="margin:6px 0 0;color:#444;font-size:12px">${esc(a.notes)}</p>` : ''}${a.account_type === 'secundaria' ? '' : `<p style="margin:10px 0 0"><a href="${INSTALL_GUIDE_URL}" style="display:inline-block;background:#0a7a3a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:13px;padding:9px 16px;border-radius:999px">&#9654; Pasos de instalación</a></p>`}</td></tr></table>`,
+<p style="margin:0 0 4px;color:#0a7a3a;font-size:12px;font-weight:bold">${a.account_type === 'secundaria' ? 'CUENTA SECUNDARIA' : a.account_type === 'principal' ? 'CUENTA PRINCIPAL' : 'TUS DATOS DE ACCESO'}</p>
+<table role="presentation" cellspacing="0" cellpadding="0" style="width:100%">${field('Correo / usuario', a.login)}${field('Contraseña', a.secret)}${a.verification_code ? field(a.account_type ? 'Código de verificación' : 'Perfil / PIN', a.verification_code) : ''}</table>
+${a.notes ? `<p style="margin:6px 0 0;color:#444;font-size:12px">${esc(a.notes)}</p>` : ''}${a.account_type !== 'principal' ? '' : `<p style="margin:10px 0 0"><a href="${INSTALL_GUIDE_URL}" style="display:inline-block;background:#0a7a3a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:13px;padding:9px 16px;border-radius:999px">&#9654; Pasos de instalación</a></p>`}</td></tr></table>`,
         )
         .join('')
       return `<div style="margin:18px 0"><p style="margin:0 0 6px;font-weight:bold">${title}</p>${cards}</div>`
     })
     .join('')
 
+  // Aún sin datos para entregar (pago recién confirmado): correo de "compra confirmada".
+  const pendingOnly = data.items.length > 0 && data.items.every((it) => it.accounts.length === 0)
+  if (pendingOnly) {
+    texts = {
+      email_subject: 'Compra confirmada · pedido {pedido}',
+      email_intro: '¡Gracias por tu compra, {nombre}! Recibimos tu pago correctamente.',
+      email_footer: data.shipping
+        ? 'Estamos preparando tu envío. Guarda este correo y revisa el estado de tu pedido con el botón de abajo. Si tienes cualquier duda, escríbenos por WhatsApp.'
+        : 'En un momento te enviaremos los datos de tu compra a este mismo correo. Si tienes cualquier duda, escríbenos por WhatsApp.',
+    }
+  }
   const wa = env.WHATSAPP_NUMBER ? `https://wa.me/${env.WHATSAPP_NUMBER}` : ''
   const html = `<!doctype html><html><body style="margin:0;background:#eef2ef">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2ef"><tr><td align="center" style="padding:20px 10px">
@@ -496,6 +511,7 @@ interface MailOrder {
   customer_name: string
   customer_email: string
   total: number | string
+  shipping_city: string | null
   order_items: { id: string; product_name: string; option_label: string | null; quantity: number; fulfillment: string }[]
 }
 
@@ -503,7 +519,7 @@ async function sendOrderEmail(env: Env, ref: string): Promise<void> {
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return // correo no configurado: la página igual muestra los datos
   const rows = await select<MailOrder>(
     env,
-    `orders?public_ref=eq.${ref}&select=id,public_ref,access_token,customer_name,customer_email,total,order_items(id,product_name,option_label,quantity,fulfillment)`,
+    `orders?public_ref=eq.${ref}&select=id,public_ref,access_token,customer_name,customer_email,total,shipping_city,order_items(id,product_name,option_label,quantity,fulfillment)`,
   )
   const order = rows[0]
   if (!order) return
@@ -511,7 +527,18 @@ async function sendOrderEmail(env: Env, ref: string): Promise<void> {
     env,
     `game_accounts?order_id=eq.${order.id}&select=order_item_id,account_type,login,secret,verification_code,notes`,
   )
+  // Datos que Robin escribió a mano desde el panel (streaming, suscripciones...). La tabla puede no existir aún.
+  try {
+    const manual = await select<{ order_item_id: string; login: string; secret: string; verification_code: string; notes: string }>(
+      env,
+      `manual_deliveries?order_id=eq.${order.id}&select=order_item_id,login,secret,verification_code,notes&order=created_at`,
+    )
+    for (const m of manual) accounts.push({ ...m, account_type: '' })
+  } catch {
+    /* sin migración: no hay entregas manuales */
+  }
   const data: MailData = {
+    shipping: Boolean(order.shipping_city),
     ref: order.public_ref,
     name: order.customer_name,
     total: Number(order.total),
@@ -525,6 +552,101 @@ async function sendOrderEmail(env: Env, ref: string): Promise<void> {
     })),
   }
   await resendSend(env, order.customer_email, renderEmail(env, await loadEmailTexts(env), data))
+}
+
+// Comprueba que quien llama es un administrador con sesión iniciada. Devuelve la respuesta de error, o null si está bien.
+async function requireAdmin(request: Request, env: Env, url: URL): Promise<Response | null> {
+  if (request.method !== 'POST') return json({ error: 'Método no permitido.' }, 405)
+  if (request.headers.get('Origin') !== url.origin) return json({ error: 'Origen no permitido.' }, 403)
+  const auth = request.headers.get('Authorization') ?? ''
+  if (!auth.startsWith('Bearer ') || !env.SUPABASE_PUBLIC_KEY) return json({ error: 'No autorizado.' }, 401)
+  const adminRes = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/is_admin`, {
+    method: 'POST',
+    headers: { apikey: env.SUPABASE_PUBLIC_KEY, Authorization: auth, 'content-type': 'application/json' },
+    body: '{}',
+  })
+  if (!adminRes.ok || (await adminRes.json()) !== true) return json({ error: 'No autorizado.' }, 403)
+  return null
+}
+
+// ---------------------------------------------------------------- POST /api/deliver (solo administradores)
+// Robin escribe los datos de acceso de un pedido pagado (streaming, suscripciones...), se guardan,
+// el pedido pasa a "entregado" y el cliente los recibe por correo. Con { resend: true } solo se reenvía el correo.
+async function handleDeliver(request: Request, env: Env, url: URL): Promise<Response> {
+  const denied = await requireAdmin(request, env, url)
+  if (denied) return denied
+  if (!env.SUPABASE_SERVICE_KEY) return json({ error: 'No configurado.' }, 503)
+
+  const raw = await readBody(request, 40_000)
+  let body: { orderId?: unknown; resend?: unknown; items?: unknown }
+  try {
+    body = JSON.parse(raw ?? '{}')
+  } catch {
+    return json({ error: 'Solicitud inválida.' }, 400)
+  }
+  const orderId = String(body.orderId ?? '')
+  if (!/^[0-9a-f-]{36}$/.test(orderId)) return json({ error: 'Pedido no válido.' }, 400)
+
+  const orders = await select<{ id: string; status: string; public_ref: string; order_items: { id: string }[] }>(
+    env,
+    `orders?id=eq.${orderId}&select=id,status,public_ref,order_items(id)`,
+  )
+  const order = orders[0]
+  if (!order) return json({ error: 'Pedido no encontrado.' }, 404)
+
+  const clean = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max)
+  if (body.resend !== true) {
+    if (order.status !== 'pagado' && order.status !== 'requiere_atencion') {
+      return json({ error: 'Este pedido ya no está pendiente de entrega.' }, 409)
+    }
+    if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 30) {
+      return json({ error: 'Escribe los datos que vas a enviar.' }, 400)
+    }
+    const validIds = new Set(order.order_items.map((i) => i.id))
+    const rows: Record<string, string>[] = []
+    for (const it of body.items as Record<string, unknown>[]) {
+      const itemId = String(it.itemId ?? '')
+      const login = clean(it.login, 200)
+      const secret = clean(it.secret, 200)
+      if (!validIds.has(itemId)) return json({ error: 'Un producto no pertenece a este pedido.' }, 400)
+      if (!login || !secret) return json({ error: 'Cada entrega necesita el correo/usuario y la contraseña.' }, 400)
+      rows.push({
+        order_id: order.id,
+        order_item_id: itemId,
+        login,
+        secret,
+        verification_code: clean(it.code, 500),
+        notes: clean(it.notes, 1000),
+      })
+    }
+    const ins = await fetch(`${env.SUPABASE_URL}/rest/v1/manual_deliveries`, {
+      method: 'POST',
+      headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`, 'content-type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify(rows),
+    })
+    if (!ins.ok) {
+      const t = await ins.text()
+      if (/manual_deliveries/.test(t)) return json({ error: 'Falta ejecutar migracion_entrega_manual.sql en Supabase.' }, 503)
+      return json({ error: 'No se pudo guardar la entrega.' }, 502)
+    }
+    const upd = await fetch(`${env.SUPABASE_URL}/rest/v1/orders?id=eq.${order.id}`, {
+      method: 'PATCH',
+      headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`, 'content-type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ status: 'entregado', delivered_at: new Date().toISOString() }),
+    })
+    if (!upd.ok) return json({ error: 'Se guardaron los datos pero no se pudo marcar como entregado.' }, 502)
+  } else if (!PAID_STATUSES.includes(order.status)) {
+    return json({ error: 'Este pedido no está pagado.' }, 409)
+  }
+
+  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return json({ ok: true, emailSent: false, error: 'Falta configurar el correo (RESEND_API_KEY y EMAIL_FROM).' })
+  try {
+    await sendOrderEmail(env, order.public_ref)
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : err)
+    return json({ ok: true, emailSent: false, error: 'La entrega quedó guardada, pero el correo no se pudo enviar. Usa "Reenviar correo".' })
+  }
+  return json({ ok: true, emailSent: true })
 }
 
 // ---------------------------------------------------------------- POST /api/test-email (solo administradores)
@@ -612,12 +734,23 @@ async function handleOrder(request: Request, env: Env, url: URL): Promise<Respon
 
   // Los datos de las cuentas solo se entregan cuando el pago ya fue confirmado.
   type Account = { order_item_id: string; account_type: string; login: string; secret: string; verification_code: string; notes: string }
-  const accounts = PAID_STATUSES.includes(order.status)
+  const accounts: Account[] = PAID_STATUSES.includes(order.status)
     ? await select<Account>(
         env,
         `game_accounts?order_id=eq.${order.id}&select=order_item_id,account_type,login,secret,verification_code,notes`,
       )
     : []
+  if (PAID_STATUSES.includes(order.status)) {
+    try {
+      const manual = await select<{ order_item_id: string; login: string; secret: string; verification_code: string; notes: string }>(
+        env,
+        `manual_deliveries?order_id=eq.${order.id}&select=order_item_id,login,secret,verification_code,notes&order=created_at`,
+      )
+      for (const m of manual) accounts.push({ ...m, account_type: '' })
+    } catch {
+      /* sin migración */
+    }
+  }
 
   return json({
     reference: ref,
@@ -648,6 +781,7 @@ export default {
       if (url.pathname === '/api/wompi-webhook') return await handleWebhook(request, env)
       if (url.pathname === '/api/order') return await handleOrder(request, env, url)
       if (url.pathname === '/api/test-email') return await handleTestEmail(request, env, url)
+      if (url.pathname === '/api/deliver') return await handleDeliver(request, env, url)
       if (url.pathname.startsWith('/api/')) return json({ error: 'No existe.' }, 404)
       return await env.ASSETS.fetch(request)
     } catch (err) {

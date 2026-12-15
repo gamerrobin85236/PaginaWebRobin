@@ -470,6 +470,49 @@ export async function sendTestEmail(to: string): Promise<string | null> {
 }
 
 
+/** Pedidos pagados (sin envío físico) con algún producto de entrega manual que aún no se ha enviado. */
+export async function countPendingManual(): Promise<number> {
+  const { data, error } = await db()
+    .from('orders')
+    .select('id, shipping_address, order_items(fulfillment)')
+    .in('status', ['pagado', 'requiere_atencion'])
+    .limit(200)
+  if (error) throw new Error(friendly(error))
+  return (data as { shipping_address: string | null; order_items: { fulfillment: string }[] }[]).filter(
+    (o) => !o.shipping_address && o.order_items.some((i) => i.fulfillment === 'manual'),
+  ).length
+}
+
+/** Envía los datos de acceso al cliente por correo y marca el pedido como entregado (o solo reenvía el correo). */
+export interface DeliveryInput {
+  itemId: string
+  login: string
+  secret: string
+  code: string
+  notes: string
+}
+export async function deliverOrder(
+  orderId: string,
+  opts: { items?: DeliveryInput[]; resend?: boolean },
+): Promise<{ error: string | null; warning?: string }> {
+  const { data } = await db().auth.getSession()
+  const token = data.session?.access_token
+  if (!token) return { error: 'Tu sesión venció. Entra de nuevo.' }
+  try {
+    const res = await fetch('/api/deliver', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ orderId, resend: opts.resend === true, items: opts.items }),
+    })
+    const body = (await res.json().catch(() => ({}))) as { error?: string; emailSent?: boolean }
+    if (!res.ok) return { error: body.error ?? 'No se pudo enviar.' }
+    if (body.emailSent === false) return { error: null, warning: body.error ?? 'El correo no se pudo enviar.' }
+    return { error: null }
+  } catch {
+    return { error: 'No hay conexión. Revisa tu internet.' }
+  }
+}
+
 // ---------- Cupones de descuento ----------
 export interface Coupon {
   id: string

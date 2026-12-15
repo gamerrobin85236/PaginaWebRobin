@@ -50,13 +50,13 @@ function AccountCard({ acc }: { acc: DeliveredAccount }) {
   return (
     <div className="rounded-xl border border-primary/40 bg-primary/5 p-3 flex flex-col gap-2">
       <p className="text-xs font-semibold text-primary">
-        Cuenta {acc.type === 'secundaria' ? 'secundaria' : 'principal'}
+        {acc.type === 'secundaria' ? 'Cuenta secundaria' : acc.type === 'principal' ? 'Cuenta principal' : 'Tus datos de acceso'}
       </p>
       <Field label="Correo / usuario" value={acc.login} />
       <Field label="Contraseña" value={acc.secret} />
-      {acc.code && <Field label="Código de verificación" value={acc.code} />}
+      {acc.code && <Field label={acc.type ? 'Código de verificación' : 'Perfil / PIN'} value={acc.code} />}
       {acc.notes && <p className="text-xs text-muted whitespace-pre-line">{acc.notes}</p>}
-      {acc.type !== 'secundaria' && (
+      {acc.type === 'principal' && (
         <a
           href={INSTALL_GUIDE_URL}
           target="_blank"

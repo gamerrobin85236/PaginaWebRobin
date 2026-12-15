@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
-import { checkIsAdmin } from '../lib/adminApi'
+import { checkIsAdmin, countPendingManual } from '../lib/adminApi'
 import AdminDashboard from '../components/admin/AdminDashboard'
+import OrdersAdmin from '../components/admin/OrdersAdmin'
 import CouponsAdmin from '../components/admin/CouponsAdmin'
 import EmailAdmin from '../components/admin/EmailAdmin'
 import SectionManager from '../components/admin/SectionManager'
@@ -11,7 +12,7 @@ import type { Section } from '../lib/types'
 
 const IDLE_MS = 10 * 60 * 1000 // cierre de sesión por inactividad
 
-type Tab = 'categories' | 'coupons' | 'email'
+type Tab = 'categories' | 'orders' | 'coupons' | 'email'
 
 export default function AdminPage() {
   const { session, isAuthenticated, loading, signOut } = useAuth()
@@ -19,6 +20,47 @@ export default function AdminPage() {
   const [tab, setTab] = useState<Tab>('categories')
   const [managing, setManaging] = useState<Section | null>(null)
   const userId = session?.user.id
+  const [pending, setPending] = useState(0)
+  const prevPending = useRef(0)
+
+  // Avisa de pedidos pagados que esperan que Robin envíe los datos (revisa cada 30 s).
+  useEffect(() => {
+    if (!isAdmin) return
+    let off = false
+    const check = () =>
+      countPendingManual()
+        .then((n) => {
+          if (off) return
+          if (n > prevPending.current) {
+            try {
+              const ctx = new AudioContext()
+              const osc = ctx.createOscillator()
+              osc.connect(ctx.destination)
+              osc.frequency.value = 880
+              osc.start()
+              osc.stop(ctx.currentTime + 0.25)
+            } catch {
+              /* el navegador no permitió el sonido */
+            }
+          }
+          prevPending.current = n
+          setPending(n)
+        })
+        .catch(() => undefined)
+    void check()
+    const t = window.setInterval(() => void check(), 30_000)
+    return () => {
+      off = true
+      window.clearInterval(t)
+    }
+  }, [isAdmin])
+  useEffect(() => {
+    const base = document.title.replace(/^\(\d+\) /, '')
+    document.title = pending > 0 ? `(${pending}) ${base}` : base
+    return () => {
+      document.title = base
+    }
+  }, [pending])
   const signOutRef = useRef(signOut)
   signOutRef.current = signOut
 
@@ -99,6 +141,9 @@ export default function AdminPage() {
         >
           Mis categorías
         </button>
+        <button className={tabCls('orders')} onClick={() => setTab('orders')}>
+          Pedidos{pending > 0 && <span className="ml-1.5 rounded-full bg-red-500 text-white text-[11px] px-1.5 py-0.5">{pending}</span>}
+        </button>
         <button className={tabCls('coupons')} onClick={() => setTab('coupons')}>
           Cupones
         </button>
@@ -106,7 +151,14 @@ export default function AdminPage() {
           Correo al cliente
         </button>
       </div>
-      {tab === 'email' ? (
+      {pending > 0 && tab !== 'orders' && (
+        <button onClick={() => setTab('orders')} className="w-full text-left rounded-xl border border-primary/60 bg-primary/10 text-primary px-4 py-3 text-sm font-semibold mb-4">
+          🔔 Tienes {pending} {pending === 1 ? 'pedido pagado' : 'pedidos pagados'} esperando que envíes los datos al cliente. Toca para verlos.
+        </button>
+      )}
+      {tab === 'orders' ? (
+        <OrdersAdmin title="Pedidos" />
+      ) : tab === 'email' ? (
         <EmailAdmin />
       ) : tab === 'coupons' ? (
         <CouponsAdmin />
