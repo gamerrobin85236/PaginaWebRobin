@@ -10,8 +10,8 @@ const STYLE: Record<string, { label: string; from: string; to: string }> = {
   'juegos ps5': { label: 'Juegos PS5', from: '#2f6bff', to: '#1237a8' },
   'juegos ps4': { label: 'Juegos PS4', from: '#3b82f6', to: '#1e3a8a' },
   'juegos ps3': { label: 'Juegos PS3', from: '#6366f1', to: '#312e81' },
-  consolas: { label: 'Consolas', from: '#f59e0b', to: '#b45309' },
-  accesorios: { label: 'Accesorios', from: '#a855f7', to: '#6b21a8' },
+  consolas: { label: 'Consolas', from: '#22d36d', to: '#0a6b32' },
+  accesorios: { label: 'Accesorios', from: '#16c75a', to: '#08522a' },
   xbox: { label: 'Xbox', from: '#34d058', to: '#0b6b2a' },
 }
 
@@ -22,6 +22,10 @@ const LOGO: Record<string, string> = {
   xbox: '/plataformas/xbox.webp',
   'nintendo switch': '/plataformas/nintendo-switch.webp',
   'nintendo switch 2': '/plataformas/nintendo-switch-2.webp',
+  'juegos ps5': '/plataformas/ps5.webp',
+  'juegos ps4': '/plataformas/ps4.webp',
+  consolas: '/plataformas/consolas.webp',
+  accesorios: '/plataformas/accesorios.webp',
 }
 
 export const platformLabel = (p: string): string => STYLE[catKey(p)]?.label ?? p
