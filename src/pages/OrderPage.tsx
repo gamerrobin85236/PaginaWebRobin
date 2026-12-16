@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { Check, Copy, MessageCircle, PlayCircle } from 'lucide-react'
+import { ArrowLeft, Check, Copy, MessageCircle, PlayCircle } from 'lucide-react'
+import { useAuth } from '../hooks/useAuth'
 import { STORE_CONFIG } from '../config/store'
 import { useCartContext } from '../hooks/CartContext'
 import { fetchOrder, type DeliveredAccount, type OrderView } from '../lib/checkoutApi'
@@ -74,6 +75,13 @@ function AccountCard({ acc }: { acc: DeliveredAccount }) {
 export default function OrderPage() {
   const { ref = '' } = useParams<{ ref: string }>()
   const [params] = useSearchParams()
+  const { isAuthenticated } = useAuth()
+  const back = (
+    <Link to={isAuthenticated ? '/cuenta' : '/'} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-primary mb-4">
+      <ArrowLeft className="w-4 h-4" />
+      {isAuthenticated ? 'Volver a mis compras' : 'Volver a la tienda'}
+    </Link>
+  )
   const token = params.get('t') ?? ''
   const { clearCart } = useCartContext()
   const [order, setOrder] = useState<OrderView | null>(null)
@@ -136,6 +144,7 @@ export default function OrderPage() {
   if (error) {
     return (
       <div className="max-w-xl">
+        {back}
         <h1 className="font-display font-bold text-2xl">No encontramos este pedido</h1>
         <p className="text-sm text-muted mt-2">{error} Revisa que hayas abierto el enlace completo.</p>
         {support}
@@ -149,6 +158,7 @@ export default function OrderPage() {
 
   return (
     <div className="max-w-xl">
+      {back}
       <p className="text-xs text-muted">Pedido {order.reference}</p>
 
       {order.status === 'pendiente' && !gaveUp && (

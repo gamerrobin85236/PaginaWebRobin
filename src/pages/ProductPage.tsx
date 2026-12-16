@@ -9,6 +9,7 @@ import { formatPrice } from '../utils/formatPrice'
 import { buildProductWhatsAppMessage, buildWhatsAppLink } from '../utils/whatsapp'
 import ProductImage from '../components/ProductImage'
 import AccountTypesInfo from '../components/AccountTypesInfo'
+import ProductComments from '../components/ProductComments'
 import NotFound from './NotFound'
 
 export default function ProductPage() {
@@ -232,6 +233,8 @@ export default function ProductPage() {
           )}
         </div>
       </div>
+
+      <ProductComments productId={product.id} />
     </div>
   )
 }

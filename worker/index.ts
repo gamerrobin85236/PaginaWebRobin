@@ -569,6 +569,70 @@ async function requireAdmin(request: Request, env: Env, url: URL): Promise<Respo
   return null
 }
 
+// Usuario de la sesión (Bearer) con correo confirmado por el enlace. Devuelve el usuario o la respuesta de error.
+type AuthedUser = { id: string; email: string; name: string }
+async function confirmedUser(request: Request, env: Env): Promise<AuthedUser | Response> {
+  const auth = request.headers.get('Authorization') ?? ''
+  if (!auth.startsWith('Bearer ') || !env.SUPABASE_PUBLIC_KEY) return json({ error: 'No autorizado.' }, 401)
+  const res = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: env.SUPABASE_PUBLIC_KEY, Authorization: auth } })
+  if (!res.ok) return json({ error: 'Tu sesión venció. Entra de nuevo.' }, 401)
+  const u = (await res.json()) as { id?: string; email?: string; email_confirmed_at?: string | null; confirmation_sent_at?: string | null; user_metadata?: { name?: unknown } }
+  if (!u.id || !u.email || !u.email_confirmed_at || !u.confirmation_sent_at) {
+    return json({ error: 'Confirma tu correo con el enlace que te enviamos para poder comentar.' }, 403)
+  }
+  const name = String(u.user_metadata?.name ?? '').trim().split(/\s+/)[0]?.slice(0, 30) || u.email.split('@')[0].slice(0, 30)
+  return { id: u.id, email: u.email, name }
+}
+
+// ---------------------------------------------------------------- POST /api/comment (cliente registrado)
+// Anti-spam: correo confirmado, máx. 1 comentario por minuto y 10 al día, sin enlaces, sin repetir texto.
+async function handleComment(request: Request, env: Env, url: URL): Promise<Response> {
+  if (request.method !== 'POST') return json({ error: 'Método no permitido.' }, 405)
+  if (request.headers.get('Origin') !== url.origin) return json({ error: 'Origen no permitido.' }, 403)
+  if (!env.SUPABASE_SERVICE_KEY) return json({ error: 'No configurado.' }, 503)
+  const user = await confirmedUser(request, env)
+  if (user instanceof Response) return user
+
+  const raw = await readBody(request, 4_000)
+  let body: { productId?: unknown; text?: unknown }
+  try {
+    body = JSON.parse(raw ?? '{}')
+  } catch {
+    return json({ error: 'Solicitud inválida.' }, 400)
+  }
+  const productId = String(body.productId ?? '')
+  const text = String(body.text ?? '').replace(/\s+/g, ' ').trim()
+  if (!/^[0-9a-f-]{36}$/.test(productId)) return json({ error: 'Producto no válido.' }, 400)
+  if (text.length < 3) return json({ error: 'Escribe un comentario un poco más largo.' }, 400)
+  if (text.length > 500) return json({ error: 'El comentario es muy largo (máximo 500 caracteres).' }, 400)
+  if (/https?:|www\.|\b[\w-]+\.(com|co|net|org|shop|store|xyz|io|me|ly|info|click|top)\b|@\w{3,}|\b3\d{9}\b/i.test(text)) {
+    return json({ error: 'No se permiten enlaces, correos ni números de teléfono en los comentarios.' }, 400)
+  }
+  if (/(.)\1{9,}/.test(text)) return json({ error: 'Tu comentario parece spam. Escríbelo de nuevo con tus palabras.' }, 400)
+
+  const products = await select<{ id: string }>(env, `products?id=eq.${productId}&select=id`)
+  if (!products[0]) return json({ error: 'Producto no encontrado.' }, 404)
+
+  const since = (ms: number) => encodeURIComponent(new Date(Date.now() - ms).toISOString())
+  const lastMinute = await select<{ id: string }>(env, `comments?user_id=eq.${user.id}&created_at=gte.${since(60_000)}&select=id&limit=1`)
+  if (lastMinute.length > 0) return json({ error: 'Espera un minuto antes de publicar otro comentario.' }, 429)
+  const lastDay = await select<{ body: string }>(env, `comments?user_id=eq.${user.id}&created_at=gte.${since(86_400_000)}&select=body&limit=20`)
+  if (lastDay.length >= 10) return json({ error: 'Llegaste al límite de comentarios de hoy. Vuelve mañana.' }, 429)
+  if (lastDay.some((c) => c.body.toLowerCase() === text.toLowerCase())) return json({ error: 'Ya publicaste ese mismo comentario.' }, 409)
+
+  const ins = await fetch(`${env.SUPABASE_URL}/rest/v1/comments`, {
+    method: 'POST',
+    headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`, 'content-type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({ product_id: productId, user_id: user.id, author_name: user.name, body: text }),
+  })
+  if (!ins.ok) {
+    const t = await ins.text()
+    if (/comments/.test(t) && /relation|does not exist|schema cache/i.test(t)) return json({ error: 'Los comentarios aún no están activados.' }, 503)
+    return json({ error: 'No se pudo publicar tu comentario.' }, 502)
+  }
+  return json({ ok: true })
+}
+
 // ---------------------------------------------------------------- GET /api/my-orders (cliente con sesión)
 // Devuelve las compras hechas con el correo CONFIRMADO de la cuenta. Nunca devuelve contraseñas: solo el enlace al pedido.
 async function handleMyOrders(request: Request, env: Env): Promise<Response> {
@@ -815,6 +879,7 @@ export default {
       if (url.pathname === '/api/wompi-webhook') return await handleWebhook(request, env)
       if (url.pathname === '/api/order') return await handleOrder(request, env, url)
       if (url.pathname === '/api/test-email') return await handleTestEmail(request, env, url)
+      if (url.pathname === '/api/comment') return await handleComment(request, env, url)
       if (url.pathname === '/api/my-orders') return await handleMyOrders(request, env)
       if (url.pathname === '/api/deliver') return await handleDeliver(request, env, url)
       if (url.pathname.startsWith('/api/')) return json({ error: 'No existe.' }, 404)
