@@ -12,6 +12,7 @@ import NotFound from './pages/NotFound'
 
 // El panel y el login se descargan solo cuando alguien entra a ellos: los clientes no los cargan.
 const LoginPage = lazyRetry(() => import('./pages/LoginPage'))
+const AccountPage = lazyRetry(() => import('./pages/AccountPage'))
 const AdminPage = lazyRetry(() => import('./pages/AdminPage'))
 
 const fallback = <p className="text-sm text-muted">Cargando...</p>
@@ -50,6 +51,7 @@ export default function App() {
         <Route path="/buscar" element={<SearchPage />} />
         <Route path="/pedido/:ref" element={<OrderPage />} />
         <Route path="/login" element={<Suspense fallback={fallback}><LoginPage /></Suspense>} />
+        <Route path="/cuenta" element={<Suspense fallback={fallback}><AccountPage /></Suspense>} />
         <Route path="/admin" element={<Suspense fallback={fallback}><AdminPage /></Suspense>} />
         <Route path="*" element={<NotFound />} />
       </Route>

@@ -43,9 +43,42 @@ export function useAuth() {
     }
   }
 
+  async function signUp(name: string, email: string, password: string) {
+    if (!supabase) return { error: 'La base de datos todavía no está configurada.' }
+    try {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { name }, emailRedirectTo: `${window.location.origin}/cuenta` },
+      })
+      if (error && /signups? (not allowed|are disabled)|disabled/i.test(error.message)) return { error: 'El registro no está disponible por ahora.' }
+      if (error && /rate limit|too many|security purposes/i.test(error.message)) return { error: 'Demasiados intentos. Espera unos minutos e intenta de nuevo.' }
+      if (error && /password/i.test(error.message)) return { error: 'La contraseña es muy débil. Usa mínimo 8 caracteres con letras y números.' }
+      // Si el correo ya existe, Supabase no lo dice (por seguridad): el mensaje de éxito es el mismo.
+      return { error: error ? 'No pudimos crear la cuenta. Intenta de nuevo.' : null }
+    } catch {
+      return { error: 'No hay conexión. Revisa tu internet e intenta de nuevo.' }
+    }
+  }
+
+  async function resetPassword(email: string) {
+    if (!supabase) return
+    try {
+      await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/cuenta` })
+    } catch {
+      /* se muestra el mismo mensaje siempre */
+    }
+  }
+
+  async function changePassword(password: string) {
+    if (!supabase) return 'La base de datos todavía no está configurada.'
+    const { error } = await supabase.auth.updateUser({ password })
+    return error ? 'No se pudo cambiar la contraseña. Intenta de nuevo.' : null
+  }
+
   async function signOut() {
     await supabase?.auth.signOut()
   }
 
-  return { session, isAuthenticated: !!session, loading, signIn, signOut }
+  return { session, isAuthenticated: !!session, loading, signIn, signUp, resetPassword, changePassword, signOut }
 }

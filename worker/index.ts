@@ -569,6 +569,40 @@ async function requireAdmin(request: Request, env: Env, url: URL): Promise<Respo
   return null
 }
 
+// ---------------------------------------------------------------- GET /api/my-orders (cliente con sesión)
+// Devuelve las compras hechas con el correo CONFIRMADO de la cuenta. Nunca devuelve contraseñas: solo el enlace al pedido.
+async function handleMyOrders(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'GET') return json({ error: 'Método no permitido.' }, 405)
+  const auth = request.headers.get('Authorization') ?? ''
+  if (!auth.startsWith('Bearer ') || !env.SUPABASE_PUBLIC_KEY || !env.SUPABASE_SERVICE_KEY) return json({ error: 'No autorizado.' }, 401)
+
+  const userRes = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: env.SUPABASE_PUBLIC_KEY, Authorization: auth } })
+  if (!userRes.ok) return json({ error: 'Tu sesión venció. Entra de nuevo.' }, 401)
+  const user = (await userRes.json()) as { email?: string; email_confirmed_at?: string | null; confirmation_sent_at?: string | null }
+  const email = String(user.email ?? '').trim().toLowerCase()
+  // Solo con correo confirmado por el enlace que se envía al registrarse (así nadie ve compras de un correo que no es suyo).
+  if (!email || !user.email_confirmed_at || !user.confirmation_sent_at) {
+    return json({ error: 'Confirma tu correo con el enlace que te enviamos para ver tus compras.', unconfirmed: true }, 403)
+  }
+
+  type Row = { public_ref: string | null; access_token: string | null; status: string; total: number | string; created_at: string; order_items: { product_name: string; option_label: string | null; quantity: number }[] }
+  const rows = await select<Row>(
+    env,
+    `orders?customer_email=eq.${encodeURIComponent(email)}&public_ref=not.is.null&select=public_ref,access_token,status,total,created_at,order_items(product_name,option_label,quantity)&order=created_at.desc&limit=50`,
+  )
+  return json({
+    email,
+    orders: rows.map((o) => ({
+      ref: o.public_ref,
+      token: o.access_token,
+      status: o.status,
+      total: Number(o.total),
+      createdAt: o.created_at,
+      items: o.order_items.map((i) => ({ name: i.product_name, option: i.option_label, quantity: i.quantity })),
+    })),
+  })
+}
+
 // ---------------------------------------------------------------- POST /api/deliver (solo administradores)
 // Robin escribe los datos de acceso de un pedido pagado (streaming, suscripciones...), se guardan,
 // el pedido pasa a "entregado" y el cliente los recibe por correo. Con { resend: true } solo se reenvía el correo.
@@ -781,6 +815,7 @@ export default {
       if (url.pathname === '/api/wompi-webhook') return await handleWebhook(request, env)
       if (url.pathname === '/api/order') return await handleOrder(request, env, url)
       if (url.pathname === '/api/test-email') return await handleTestEmail(request, env, url)
+      if (url.pathname === '/api/my-orders') return await handleMyOrders(request, env)
       if (url.pathname === '/api/deliver') return await handleDeliver(request, env, url)
       if (url.pathname.startsWith('/api/')) return json({ error: 'No existe.' }, 404)
       return await env.ASSETS.fetch(request)

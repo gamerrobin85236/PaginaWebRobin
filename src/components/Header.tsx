@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Menu, Search, ShoppingCart, LogIn } from 'lucide-react'
+import { Menu, Search, ShoppingCart, LogIn, UserRound } from 'lucide-react'
 import { STORE_CONFIG } from '../config/store'
+import { useAuth } from '../hooks/useAuth'
 import { useCartContext } from '../hooks/CartContext'
 
 interface HeaderProps {
@@ -11,6 +12,7 @@ interface HeaderProps {
 export default function Header({ onOpenMenu }: HeaderProps) {
   const navigate = useNavigate()
   const cart = useCartContext()
+  const { isAuthenticated } = useAuth()
   const [query, setQuery] = useState('')
 
   function handleSubmit(e: FormEvent) {
@@ -79,11 +81,11 @@ export default function Header({ onOpenMenu }: HeaderProps) {
 
         <Link
           to="/login"
-          aria-label="Iniciar sesión"
+          aria-label={isAuthenticated ? 'Mi cuenta' : 'Iniciar sesión'}
           className="flex items-center gap-2 rounded-lg bg-surface2 border border-line p-2.5 sm:px-3 sm:py-2 text-sm font-medium hover:border-primary/60 transition-colors"
         >
-          <LogIn className="w-4 h-4" />
-          <span className="hidden sm:inline">Iniciar sesión</span>
+          {isAuthenticated ? <UserRound className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
+          <span className="hidden sm:inline">{isAuthenticated ? 'Mi cuenta' : 'Iniciar sesión'}</span>
         </Link>
       </div>
 

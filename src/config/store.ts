@@ -10,6 +10,8 @@ export const STORE_CONFIG = {
     { label: 'Línea de atención secundaria', number: '573235762647', display: '323 576 2647' },
   ],
   whatsappDefaultMessage: 'Hola, quiero más información sobre los productos de la tienda.',
+  // Video tutorial de cómo registrarse (enlace de YouTube). Si queda vacío, no se muestra el botón.
+  registerVideoUrl: '' as string,
   address: 'Calle 13 # 11-31, Santa Rosa de Cabal, Risaralda',
   phoneDisplay: '+57 310 3750355',
   socials: {
