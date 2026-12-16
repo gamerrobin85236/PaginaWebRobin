@@ -4,6 +4,7 @@ import type { Product } from '../lib/types'
 import { formatPrice } from '../utils/formatPrice'
 import { hasOptions, isSoldOut, onlySecondary } from '../utils/pricing'
 import ProductImage from './ProductImage'
+import { MIN_SALES_SHOWN, salesText, useSales } from '../hooks/useSales'
 
 interface ProductCardProps {
   product: Product
@@ -13,6 +14,7 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product, onAdd, className = '', eager = false }: ProductCardProps) {
+  const sold = useSales()[product.id] ?? 0
   const withOptions = hasOptions(product)
   const soldOut = isSoldOut(product)
   return (
@@ -52,6 +54,7 @@ export default function ProductCard({ product, onAdd, className = '', eager = fa
 
         <div className="p-3 sm:p-4 flex flex-col gap-1 flex-1">
           <h3 className="text-sm font-semibold leading-snug line-clamp-2">{product.name}</h3>
+          {sold >= MIN_SALES_SHOWN && <p className="text-[11px] text-primary mt-0.5">🔥 {salesText(sold)}</p>}
           <div className="mt-auto pt-2">
             <p className="text-base font-bold">
               {withOptions && <span className="text-xs font-normal text-muted">Desde </span>}

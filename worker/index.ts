@@ -628,6 +628,25 @@ async function handleComment(request: Request, env: Env, url: URL): Promise<Resp
   return json({ ok: true })
 }
 
+// ---------------------------------------------------------------- GET /api/sales (público)
+// Unidades vendidas por producto (solo pedidos pagados). No expone datos de clientes; se guarda 5 minutos en caché.
+async function handleSales(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'GET') return json({ error: 'Método no permitido.' }, 405)
+  if (!env.SUPABASE_SERVICE_KEY) return json({ error: 'No configurado.' }, 503)
+  const totals: Record<string, number> = {}
+  for (let page = 0; page < 10; page++) {
+    const rows = await select<{ product_id: string; quantity: number }>(
+      env,
+      `order_items?product_id=not.is.null&orders.status=in.(pagado,enviado,entregado)&select=product_id,quantity,orders!inner(status)&order=id&limit=1000&offset=${page * 1000}`,
+    )
+    for (const r of rows) totals[r.product_id] = (totals[r.product_id] ?? 0) + Number(r.quantity || 1)
+    if (rows.length < 1000) break
+  }
+  return new Response(JSON.stringify(totals), {
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300' },
+  })
+}
+
 // ---------------------------------------------------------------- POST /api/rate (solo quien compró el producto)
 async function handleRate(request: Request, env: Env, url: URL): Promise<Response> {
   if (request.method !== 'POST') return json({ error: 'Método no permitido.' }, 405)
@@ -914,6 +933,7 @@ export default {
       if (url.pathname === '/api/wompi-webhook') return await handleWebhook(request, env)
       if (url.pathname === '/api/order') return await handleOrder(request, env, url)
       if (url.pathname === '/api/test-email') return await handleTestEmail(request, env, url)
+      if (url.pathname === '/api/sales') return await handleSales(request, env)
       if (url.pathname === '/api/rate') return await handleRate(request, env, url)
       if (url.pathname === '/api/comment') return await handleComment(request, env, url)
       if (url.pathname === '/api/my-orders') return await handleMyOrders(request, env)
