@@ -7,8 +7,8 @@ import { deleteComment, fetchComments, postComment, type Comment } from '../lib/
 
 const MAX = 500
 
-/** Comentarios de un producto. Solo los clientes con cuenta pueden escribir; el administrador puede borrar cualquiera. */
-export default function ProductComments({ productId }: { productId: string }) {
+/** Opiniones de clientes de la tienda (globales). Solo los clientes con cuenta pueden escribir; el administrador puede borrar cualquiera. */
+export default function StoreComments() {
   const { session, isAuthenticated } = useAuth()
   const userId = session?.user.id
   const [comments, setComments] = useState<Comment[] | null>(null)
@@ -18,8 +18,8 @@ export default function ProductComments({ productId }: { productId: string }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   const load = useCallback(() => {
-    fetchComments(productId).then(setComments)
-  }, [productId])
+    fetchComments().then(setComments)
+  }, [])
   useEffect(load, [load])
 
   useEffect(() => {
@@ -41,7 +41,7 @@ export default function ProductComments({ productId }: { productId: string }) {
     if (busy) return
     setBusy(true)
     setMsg(null)
-    const err = await postComment(productId, text)
+    const err = await postComment(text)
     setBusy(false)
     if (err) return setMsg({ ok: false, text: err })
     setText('')
@@ -57,9 +57,9 @@ export default function ProductComments({ productId }: { productId: string }) {
   }
 
   return (
-    <section className="mt-10 border-t border-line pt-6 max-w-2xl">
+    <section className="border-t border-line pt-8 max-w-2xl">
       <h2 className="font-display font-bold text-xl flex items-center gap-2">
-        <MessageSquare className="w-5 h-5 text-primary" /> Comentarios{comments && comments.length > 0 ? ` (${comments.length})` : ''}
+        <MessageSquare className="w-5 h-5 text-primary" /> Opiniones de nuestros clientes{comments && comments.length > 0 ? ` (${comments.length})` : ''}
       </h2>
 
       {isAuthenticated ? (
@@ -69,7 +69,7 @@ export default function ProductComments({ productId }: { productId: string }) {
             onChange={(e) => setText(e.target.value.slice(0, MAX))}
             rows={3}
             maxLength={MAX}
-            placeholder="Cuéntanos tu experiencia con este producto..."
+            placeholder="Cuéntanos tu experiencia con Gamer Robin..."
             className="w-full rounded-xl bg-surface2 border border-line p-3 text-sm focus:outline-none focus:border-primary/60"
           />
           <div className="flex items-center justify-between gap-3">
@@ -93,7 +93,7 @@ export default function ProductComments({ productId }: { productId: string }) {
 
       <ul className="mt-5 flex flex-col gap-3">
         {comments === null && <li className="text-sm text-muted">Cargando comentarios...</li>}
-        {comments?.length === 0 && <li className="text-sm text-muted">Aún no hay comentarios. ¡Sé la primera persona en comentar!</li>}
+        {comments?.length === 0 && <li className="text-sm text-muted">Aún no hay opiniones. ¡Sé la primera persona en comentar!</li>}
         {comments?.map((c) => (
           <li key={c.id} className="rounded-xl border border-line bg-surface p-3">
             <div className="flex items-start justify-between gap-3">

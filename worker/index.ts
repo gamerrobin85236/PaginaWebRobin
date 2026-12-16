@@ -594,24 +594,19 @@ async function handleComment(request: Request, env: Env, url: URL): Promise<Resp
   if (user instanceof Response) return user
 
   const raw = await readBody(request, 4_000)
-  let body: { productId?: unknown; text?: unknown }
+  let body: { text?: unknown }
   try {
     body = JSON.parse(raw ?? '{}')
   } catch {
     return json({ error: 'Solicitud inválida.' }, 400)
   }
-  const productId = String(body.productId ?? '')
   const text = String(body.text ?? '').replace(/\s+/g, ' ').trim()
-  if (!/^[0-9a-f-]{36}$/.test(productId)) return json({ error: 'Producto no válido.' }, 400)
   if (text.length < 3) return json({ error: 'Escribe un comentario un poco más largo.' }, 400)
   if (text.length > 500) return json({ error: 'El comentario es muy largo (máximo 500 caracteres).' }, 400)
   if (/https?:|www\.|\b[\w-]+\.(com|co|net|org|shop|store|xyz|io|me|ly|info|click|top)\b|@\w{3,}|\b3\d{9}\b/i.test(text)) {
     return json({ error: 'No se permiten enlaces, correos ni números de teléfono en los comentarios.' }, 400)
   }
   if (/(.)\1{9,}/.test(text)) return json({ error: 'Tu comentario parece spam. Escríbelo de nuevo con tus palabras.' }, 400)
-
-  const products = await select<{ id: string }>(env, `products?id=eq.${productId}&select=id`)
-  if (!products[0]) return json({ error: 'Producto no encontrado.' }, 404)
 
   const since = (ms: number) => encodeURIComponent(new Date(Date.now() - ms).toISOString())
   const lastMinute = await select<{ id: string }>(env, `comments?user_id=eq.${user.id}&created_at=gte.${since(60_000)}&select=id&limit=1`)
@@ -623,12 +618,52 @@ async function handleComment(request: Request, env: Env, url: URL): Promise<Resp
   const ins = await fetch(`${env.SUPABASE_URL}/rest/v1/comments`, {
     method: 'POST',
     headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`, 'content-type': 'application/json', Prefer: 'return=minimal' },
-    body: JSON.stringify({ product_id: productId, user_id: user.id, author_name: user.name, body: text }),
+    body: JSON.stringify({ user_id: user.id, author_name: user.name, body: text }),
   })
   if (!ins.ok) {
     const t = await ins.text()
     if (/comments/.test(t) && /relation|does not exist|schema cache/i.test(t)) return json({ error: 'Los comentarios aún no están activados.' }, 503)
     return json({ error: 'No se pudo publicar tu comentario.' }, 502)
+  }
+  return json({ ok: true })
+}
+
+// ---------------------------------------------------------------- POST /api/rate (solo quien compró el producto)
+async function handleRate(request: Request, env: Env, url: URL): Promise<Response> {
+  if (request.method !== 'POST') return json({ error: 'Método no permitido.' }, 405)
+  if (request.headers.get('Origin') !== url.origin) return json({ error: 'Origen no permitido.' }, 403)
+  if (!env.SUPABASE_SERVICE_KEY) return json({ error: 'No configurado.' }, 503)
+  const user = await confirmedUser(request, env)
+  if (user instanceof Response) return user
+
+  const raw = await readBody(request, 1_000)
+  let body: { productId?: unknown; stars?: unknown }
+  try {
+    body = JSON.parse(raw ?? '{}')
+  } catch {
+    return json({ error: 'Solicitud inválida.' }, 400)
+  }
+  const productId = String(body.productId ?? '')
+  const stars = Number(body.stars)
+  if (!/^[0-9a-f-]{36}$/.test(productId)) return json({ error: 'Producto no válido.' }, 400)
+  if (!Number.isInteger(stars) || stars < 1 || stars > 5) return json({ error: 'La calificación debe ser de 1 a 5 estrellas.' }, 400)
+
+  // Solo califica quien tiene una compra pagada de este producto con el correo de su cuenta.
+  const bought = await select<{ id: string }>(
+    env,
+    `order_items?product_id=eq.${productId}&orders.customer_email=eq.${encodeURIComponent(user.email.toLowerCase())}&orders.status=in.(pagado,enviado,entregado)&select=id,orders!inner(customer_email,status)&limit=1`,
+  )
+  if (bought.length === 0) return json({ error: 'Solo quienes compraron este producto pueden calificarlo.' }, 403)
+
+  const up = await fetch(`${env.SUPABASE_URL}/rest/v1/ratings?on_conflict=product_id,user_id`, {
+    method: 'POST',
+    headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`, 'content-type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({ product_id: productId, user_id: user.id, stars }),
+  })
+  if (!up.ok) {
+    const t = await up.text()
+    if (/ratings/.test(t) && /relation|does not exist|schema cache/i.test(t)) return json({ error: 'Las valoraciones aún no están activadas.' }, 503)
+    return json({ error: 'No se pudo guardar tu calificación.' }, 502)
   }
   return json({ ok: true })
 }
@@ -879,6 +914,7 @@ export default {
       if (url.pathname === '/api/wompi-webhook') return await handleWebhook(request, env)
       if (url.pathname === '/api/order') return await handleOrder(request, env, url)
       if (url.pathname === '/api/test-email') return await handleTestEmail(request, env, url)
+      if (url.pathname === '/api/rate') return await handleRate(request, env, url)
       if (url.pathname === '/api/comment') return await handleComment(request, env, url)
       if (url.pathname === '/api/my-orders') return await handleMyOrders(request, env)
       if (url.pathname === '/api/deliver') return await handleDeliver(request, env, url)

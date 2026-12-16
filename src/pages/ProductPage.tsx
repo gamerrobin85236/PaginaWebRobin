@@ -9,7 +9,7 @@ import { formatPrice } from '../utils/formatPrice'
 import { buildProductWhatsAppMessage, buildWhatsAppLink } from '../utils/whatsapp'
 import ProductImage from '../components/ProductImage'
 import AccountTypesInfo from '../components/AccountTypesInfo'
-import ProductComments from '../components/ProductComments'
+import ProductRating from '../components/ProductRating'
 import NotFound from './NotFound'
 
 export default function ProductPage() {
@@ -86,6 +86,7 @@ export default function ProductPage() {
             <span className="text-sm font-semibold text-primary">{product.platform}</span>
           )}
           <h1 className="font-display font-bold text-3xl leading-tight mt-1">{product.name}</h1>
+          <ProductRating productId={product.id} />
           <p className="text-muted text-sm mt-4 whitespace-pre-line">
             {product.description || 'Sin descripción disponible.'}
           </p>
@@ -233,8 +234,6 @@ export default function ProductPage() {
           )}
         </div>
       </div>
-
-      <ProductComments productId={product.id} />
     </div>
   )
 }

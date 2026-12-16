@@ -1,3 +1,4 @@
+import StoreComments from '../components/StoreComments'
 import { useMemo } from 'react'
 import { useCatalog } from '../hooks/CatalogContext'
 import { useCartContext } from '../hooks/CartContext'
@@ -64,6 +65,8 @@ export default function Home() {
           </div>
         </section>
       )}
+
+      <StoreComments />
     </div>
   )
 }
