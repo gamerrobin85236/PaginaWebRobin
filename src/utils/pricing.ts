@@ -1,5 +1,9 @@
 import type { AccountType, Product } from '../lib/types'
 
+/** Un producto es un combo cuando su nombre junta varios servicios ("Netflix + Prime Video"). */
+export const isCombo = (p: { name: string; stock?: number; platform?: string }): boolean =>
+  p.stock === undefined && !p.platform && p.name.includes(' + ')
+
 export const hasOptions = (p: Product): boolean => (p.options?.length ?? 0) > 0
 
 /** Juego que solo se vende como cuenta secundaria: se guarda con el mismo precio en principal y secundaria. */

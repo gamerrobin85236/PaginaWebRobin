@@ -16,6 +16,8 @@ const inputCls =
 
 const SUBSCRIPTION_PRESETS = ['1 mes', '3 meses', '6 meses', '12 meses']
 const STREAMING_PRESETS = ['Perfil 1 mes', 'Cuenta completa 1 mes']
+// Servicios que se pueden juntar en un combo (el nombre del combo se arma solo: "Netflix + Prime Video").
+const COMBO_SERVICES = ['Netflix', 'Prime Video', 'Disney+', 'Max', 'Paramount+', 'Crunchyroll', 'Vix', 'Spotify', 'YouTube Premium', 'Apple TV+']
 
 type SaleMode = 'auto' | 'online-manual' | 'whatsapp'
 
@@ -194,6 +196,15 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
     onDone()
   }
 
+  const comboParts = name.split(' + ').map((x) => x.trim()).filter(Boolean)
+  const toggleService = (s: string) => {
+    const next = comboParts.includes(s) ? comboParts.filter((x) => x !== s) : [...comboParts, s]
+    setName(next.join(' + '))
+    if (!description.trim() || description.startsWith('Incluye: ')) {
+      setDescription(next.length > 1 ? `Incluye: ${next.join(' + ')} en un solo paquete.` : '')
+    }
+  }
+
   const togglePlatform = (p: string) =>
     setPlatforms((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]))
 
@@ -213,6 +224,28 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
           <label className="text-xs text-muted">{nameLabel}</label>
           <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
         </div>
+
+        {kind === 'streaming' && (
+          <div className="rounded-xl border border-line p-3 flex flex-col gap-2">
+            <div>
+              <p className="text-sm font-semibold">¿Es un combo? Toca los servicios que incluye</p>
+              <p className="text-xs text-muted">Con dos o más se arma el nombre solo (ej. Netflix + Prime Video) y en la tienda sale con la etiqueta COMBO. El precio lo pones abajo en las opciones.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {COMBO_SERVICES.map((s) => (
+                <button
+                  type="button"
+                  key={s}
+                  onClick={() => toggleService(s)}
+                  aria-pressed={comboParts.includes(s)}
+                  className={`rounded-full border px-3.5 py-2 text-xs ${comboParts.includes(s) ? 'border-primary bg-primary/10 text-primary font-semibold' : 'border-line text-muted'}`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {kind === 'digital' && !product && (
           <div>

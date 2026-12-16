@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Plus, Package } from 'lucide-react'
 import type { Product } from '../lib/types'
 import { formatPrice } from '../utils/formatPrice'
-import { hasOptions, isSoldOut, onlySecondary } from '../utils/pricing'
+import { hasOptions, isCombo, isSoldOut, onlySecondary } from '../utils/pricing'
 import ProductImage from './ProductImage'
 import { MIN_SALES_SHOWN, salesText, useSales } from '../hooks/useSales'
 
@@ -38,6 +38,11 @@ export default function ProductCard({ product, onAdd, className = '', eager = fa
           {product.platform && (
             <span className="absolute top-2.5 left-2.5 rounded-md bg-bg/80 backdrop-blur px-2 py-0.5 text-[11px] font-semibold text-primary">
               {product.platform}
+            </span>
+          )}
+          {isCombo(product) && !product.platform && (
+            <span className="absolute top-2.5 left-2.5 rounded-md bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-ink">
+              COMBO
             </span>
           )}
           {soldOut && (

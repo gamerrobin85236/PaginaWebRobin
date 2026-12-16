@@ -4,7 +4,7 @@ import { ArrowLeft, MessageCircle, Minus, Plus, ShoppingCart, Package } from 'lu
 import { useCatalog } from '../hooks/CatalogContext'
 import { useCartContext } from '../hooks/CartContext'
 import { isOnlineOnly, type AccountType } from '../lib/types'
-import { onlySecondary, accountOut, isSoldOut } from '../utils/pricing'
+import { isCombo, onlySecondary, accountOut, isSoldOut } from '../utils/pricing'
 import { formatPrice } from '../utils/formatPrice'
 import { buildProductWhatsAppMessage, buildWhatsAppLink } from '../utils/whatsapp'
 import ProductImage from '../components/ProductImage'
@@ -82,6 +82,9 @@ export default function ProductPage() {
         </div>
 
         <div className="flex flex-col">
+          {isCombo(product) && (
+            <span className="self-start rounded-md bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-ink">COMBO</span>
+          )}
           {product.platform && (
             <span className="text-sm font-semibold text-primary">{product.platform}</span>
           )}
