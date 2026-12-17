@@ -204,11 +204,19 @@ async function handleCheckout(request: Request, env: Env, url: URL): Promise<Res
 
   const raw = await readBody(request, 20_000)
   if (raw === null) return json({ error: 'Solicitud demasiado grande.' }, 413)
-  let body: { items?: unknown; coupon?: unknown; customer?: { shipping?: Record<string, unknown>; name?: unknown; email?: unknown; emailConfirm?: unknown; phone?: unknown } }
+  let body: { items?: unknown; coupon?: unknown; useWallet?: unknown; customer?: { shipping?: Record<string, unknown>; name?: unknown; email?: unknown; emailConfirm?: unknown; phone?: unknown } }
   try {
     body = JSON.parse(raw)
   } catch {
     return json({ error: 'Solicitud inválida.' }, 400)
+  }
+
+  // --- pago con saldo: exige sesión con correo confirmado
+  let walletUser: AuthedUser | null = null
+  if (body.useWallet === true) {
+    const u = await confirmedUser(request, env)
+    if (u instanceof Response) return u
+    walletUser = u
   }
 
   // --- datos del cliente
@@ -272,6 +280,25 @@ async function handleCheckout(request: Request, env: Env, url: URL): Promise<Res
     p_coupon: couponCode,
     p_discount: discount,
   })
+
+  if (walletUser) {
+    const paid = await rpc<string>(env, 'pay_order_with_wallet', { p_ref: reference, p_user: walletUser.id })
+    if (paid === 'entregado' || paid === 'pagado') {
+      try {
+        await sendOrderEmail(env, reference)
+      } catch (err) {
+        console.error('correo no enviado:', err instanceof Error ? err.message : err)
+      }
+      return json({ orderUrl: `/pedido/${reference}?t=${token}` })
+    }
+    // Sin saldo suficiente (u otro problema): el pedido no se cobró, se cancela.
+    await supabase(env, `/rest/v1/orders?public_ref=eq.${reference}&status=eq.pendiente`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ status: 'cancelado' }),
+    })
+    return json({ error: paid === 'insufficient' ? 'Tu saldo no alcanza para este pedido. Recarga o paga en línea.' : 'No se pudo pagar con saldo. Intenta de nuevo.' }, 409)
+  }
 
   // Firma de integridad de Wompi: SHA-256 de  referencia + monto en centavos + moneda + secreto
   const integrity = await sha256Hex(`${reference}${amountInCents}COP${env.WOMPI_INTEGRITY_SECRET}`)
@@ -355,6 +382,16 @@ async function handleWebhook(request: Request, env: Env): Promise<Response> {
   const tx = event.data?.transaction
   if (event.event !== 'transaction.updated' || !tx?.reference || !tx.status || typeof tx.amount_in_cents !== 'number') {
     return json({ ok: true })
+  }
+  // Las recargas de saldo (referencia SR-...) se acreditan aparte; nunca tocan los pedidos.
+  if (tx.reference.startsWith('SR-')) {
+    const credited = await rpc<string>(env, 'apply_topup', {
+      p_ref: tx.reference,
+      p_tx: String(tx.id ?? ''),
+      p_status: tx.status,
+      p_amount_cents: tx.amount_in_cents,
+    })
+    return json({ ok: true, result: credited })
   }
   const result = await rpc<string>(env, 'apply_payment', {
     p_ref: tx.reference,
@@ -687,6 +724,101 @@ async function handleRate(request: Request, env: Env, url: URL): Promise<Respons
   return json({ ok: true })
 }
 
+// ---------------------------------------------------------------- saldo del cliente
+// GET /api/wallet → saldo y últimos movimientos
+async function handleWallet(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'GET') return json({ error: 'Método no permitido.' }, 405)
+  if (!env.SUPABASE_SERVICE_KEY) return json({ error: 'No configurado.' }, 503)
+  const user = await confirmedUser(request, env)
+  if (user instanceof Response) return user
+  try {
+    const balance = Number(await rpc<number>(env, 'wallet_balance', { p_user: user.id }))
+    const rows = await select<{ amount: number; kind: string; note: string; created_at: string }>(
+      env,
+      `wallet_transactions?user_id=eq.${user.id}&select=amount,kind,note,created_at&order=created_at.desc&limit=20`,
+    )
+    return json({
+      balance,
+      movements: rows.map((r) => ({ amount: Number(r.amount), kind: r.kind, note: r.note, createdAt: r.created_at })),
+    })
+  } catch {
+    return json({ error: 'El saldo aún no está activado.' }, 503)
+  }
+}
+
+// POST /api/wallet-topup { amount } → dirección de pago de Wompi para recargar
+async function handleTopup(request: Request, env: Env, url: URL): Promise<Response> {
+  if (request.method !== 'POST') return json({ error: 'Método no permitido.' }, 405)
+  if (request.headers.get('Origin') !== url.origin) return json({ error: 'Origen no permitido.' }, 403)
+  if (!env.WOMPI_PUBLIC_KEY || !env.WOMPI_INTEGRITY_SECRET || !env.SUPABASE_SERVICE_KEY) return json({ error: 'El pago en línea no está disponible.' }, 503)
+  const user = await confirmedUser(request, env)
+  if (user instanceof Response) return user
+
+  const raw = await readBody(request, 500)
+  let body: { amount?: unknown }
+  try {
+    body = JSON.parse(raw ?? '{}')
+  } catch {
+    return json({ error: 'Solicitud inválida.' }, 400)
+  }
+  const amount = Number(body.amount)
+  if (!Number.isInteger(amount) || amount < 10_000 || amount > 1_000_000) {
+    return json({ error: 'Puedes recargar entre $10.000 y $1.000.000.' }, 400)
+  }
+  try {
+    const hourAgo = encodeURIComponent(new Date(Date.now() - 3_600_000).toISOString())
+    const recent = await select<{ reference: string }>(env, `wallet_topups?user_id=eq.${user.id}&status=eq.pendiente&created_at=gte.${hourAgo}&select=reference&limit=10`)
+    if (recent.length >= 8) return json({ error: 'Demasiados intentos. Espera un rato e intenta de nuevo.' }, 429)
+  } catch {
+    return json({ error: 'El saldo aún no está activado.' }, 503)
+  }
+
+  const reference = `SR-${randomHex(8).toUpperCase()}`
+  const ins = await supabase(env, '/rest/v1/wallet_topups', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({ reference, user_id: user.id, amount }),
+  })
+  if (!ins.ok) return json({ error: 'No se pudo iniciar la recarga.' }, 502)
+
+  const cents = amount * 100
+  const integrity = await sha256Hex(`${reference}${cents}COP${env.WOMPI_INTEGRITY_SECRET}`)
+  const params = new URLSearchParams({
+    'public-key': env.WOMPI_PUBLIC_KEY,
+    currency: 'COP',
+    'amount-in-cents': String(cents),
+    reference,
+    'signature:integrity': integrity,
+    'redirect-url': `${env.SITE_URL}/cuenta?recarga=${reference}`,
+    'customer-data:email': user.email,
+    'customer-data:full-name': user.name,
+  })
+  return json({ checkoutUrl: `${WOMPI_CHECKOUT}?${params.toString()}` })
+}
+
+// POST /api/wallet-adjust { email, amount, note } (solo administradores): suma o resta saldo a mano
+async function handleWalletAdjust(request: Request, env: Env, url: URL): Promise<Response> {
+  const denied = await requireAdmin(request, env, url)
+  if (denied) return denied
+  if (!env.SUPABASE_SERVICE_KEY) return json({ error: 'No configurado.' }, 503)
+  const raw = await readBody(request, 1_000)
+  let body: { email?: unknown; amount?: unknown; note?: unknown }
+  try {
+    body = JSON.parse(raw ?? '{}')
+  } catch {
+    return json({ error: 'Solicitud inválida.' }, 400)
+  }
+  const email = String(body.email ?? '').trim().toLowerCase()
+  const amount = Number(body.amount)
+  if (!EMAIL_RE.test(email) || email.length > 254) return json({ error: 'El correo no es válido.' }, 400)
+  if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 5_000_000) return json({ error: 'El monto no es válido.' }, 400)
+  const r = await rpc<string>(env, 'wallet_adjust', { p_email: email, p_amount: amount, p_note: String(body.note ?? '').slice(0, 200) })
+  if (r === 'no_user') return json({ error: 'Ese correo no tiene cuenta registrada.' }, 404)
+  if (r === 'insufficient') return json({ error: 'No se puede restar más de lo que tiene el cliente.' }, 409)
+  if (r !== 'ok') return json({ error: 'No se pudo aplicar el ajuste.' }, 400)
+  return json({ ok: true })
+}
+
 // ---------------------------------------------------------------- GET /api/my-orders (cliente con sesión)
 // Devuelve las compras hechas con el correo CONFIRMADO de la cuenta. Nunca devuelve contraseñas: solo el enlace al pedido.
 async function handleMyOrders(request: Request, env: Env): Promise<Response> {
@@ -936,6 +1068,9 @@ export default {
       if (url.pathname === '/api/sales') return await handleSales(request, env)
       if (url.pathname === '/api/rate') return await handleRate(request, env, url)
       if (url.pathname === '/api/comment') return await handleComment(request, env, url)
+      if (url.pathname === '/api/wallet') return await handleWallet(request, env)
+      if (url.pathname === '/api/wallet-topup') return await handleTopup(request, env, url)
+      if (url.pathname === '/api/wallet-adjust') return await handleWalletAdjust(request, env, url)
       if (url.pathname === '/api/my-orders') return await handleMyOrders(request, env)
       if (url.pathname === '/api/deliver') return await handleDeliver(request, env, url)
       if (url.pathname.startsWith('/api/')) return json({ error: 'No existe.' }, 404)

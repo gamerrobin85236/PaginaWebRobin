@@ -5,6 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 import { checkIsAdmin, countPendingManual } from '../lib/adminApi'
 import AdminDashboard from '../components/admin/AdminDashboard'
 import OrdersAdmin from '../components/admin/OrdersAdmin'
+import WalletAdmin from '../components/admin/WalletAdmin'
 import CouponsAdmin from '../components/admin/CouponsAdmin'
 import EmailAdmin from '../components/admin/EmailAdmin'
 import SectionManager from '../components/admin/SectionManager'
@@ -12,7 +13,7 @@ import type { Section } from '../lib/types'
 
 const IDLE_MS = 10 * 60 * 1000 // cierre de sesión por inactividad
 
-type Tab = 'categories' | 'orders' | 'coupons' | 'email'
+type Tab = 'categories' | 'orders' | 'wallet' | 'coupons' | 'email'
 
 export default function AdminPage() {
   const { session, isAuthenticated, loading, signOut } = useAuth()
@@ -144,6 +145,9 @@ export default function AdminPage() {
         <button className={tabCls('orders')} onClick={() => setTab('orders')}>
           Pedidos{pending > 0 && <span className="ml-1.5 rounded-full bg-red-500 text-white text-[11px] px-1.5 py-0.5">{pending}</span>}
         </button>
+        <button className={tabCls('wallet')} onClick={() => setTab('wallet')}>
+          Saldos
+        </button>
         <button className={tabCls('coupons')} onClick={() => setTab('coupons')}>
           Cupones
         </button>
@@ -156,7 +160,9 @@ export default function AdminPage() {
           🔔 Tienes {pending} {pending === 1 ? 'pedido pagado' : 'pedidos pagados'} esperando que envíes los datos al cliente. Toca para verlos.
         </button>
       )}
-      {tab === 'orders' ? (
+      {tab === 'wallet' ? (
+        <WalletAdmin />
+      ) : tab === 'orders' ? (
         <OrdersAdmin title="Pedidos" />
       ) : tab === 'email' ? (
         <EmailAdmin />

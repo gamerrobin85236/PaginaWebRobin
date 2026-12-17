@@ -1,5 +1,6 @@
 import type { AccountType } from './types'
 import type { CartItem } from '../hooks/useCart'
+import { supabase } from './supabase'
 
 export interface Shipping {
   document: string
@@ -33,12 +34,20 @@ export async function createCheckout(
   items: CartItem[],
   customer: Customer,
   coupon?: string,
-): Promise<{ checkoutUrl: string } | { error: string }> {
+  useWallet = false,
+): Promise<{ checkoutUrl: string } | { orderUrl: string } | { error: string }> {
   try {
+    const headers: Record<string, string> = { 'content-type': 'application/json' }
+    if (useWallet) {
+      const { data: s } = (await supabase?.auth.getSession()) ?? { data: { session: null } }
+      if (!s.session) return { error: 'Tu sesión venció. Entra de nuevo.' }
+      headers.Authorization = `Bearer ${s.session.access_token}`
+    }
     const res = await fetch('/api/checkout', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers,
       body: JSON.stringify({
+        useWallet: useWallet || undefined,
         customer,
         coupon: coupon || undefined,
         items: items.map((i) => ({
@@ -51,6 +60,7 @@ export async function createCheckout(
     })
     const data = await readJson(res)
     if (res.ok && typeof data.checkoutUrl === 'string') return { checkoutUrl: data.checkoutUrl }
+    if (res.ok && typeof data.orderUrl === 'string') return { orderUrl: data.orderUrl }
     return { error: typeof data.error === 'string' ? data.error : 'No pudimos iniciar el pago. Intenta de nuevo.' }
   } catch {
     return { error: 'No hay conexión. Revisa tu internet e intenta de nuevo.' }

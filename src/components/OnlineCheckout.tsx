@@ -5,6 +5,9 @@ import { getUnitPrice, lineKey, type CartItem } from '../hooks/useCart'
 import { formatPrice } from '../utils/formatPrice'
 import { createCheckout, needsShipping, type AppliedCoupon, type Customer, type Shipping } from '../lib/checkoutApi'
 import { DEPARTMENTS } from '../lib/departments'
+import { useAuth } from '../hooks/useAuth'
+import { fetchWallet } from '../lib/walletApi'
+import { Wallet } from 'lucide-react'
 
 const inputCls =
   'w-full rounded-xl bg-bg border border-line px-3 py-2.5 text-sm focus:outline-none focus:border-primary'
@@ -43,6 +46,18 @@ export default function OnlineCheckout({ items, coupon }: { items: CartItem[]; c
   const [form, setForm] = useState(loadCustomer)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { isAuthenticated } = useAuth()
+  const [balance, setBalance] = useState<number | null>(null)
+  useEffect(() => {
+    if (!open || !isAuthenticated) return
+    let off = false
+    fetchWallet().then((r) => {
+      if (!off && 'balance' in r) setBalance(r.balance)
+    })
+    return () => {
+      off = true
+    }
+  }, [open, isAuthenticated])
 
   // Con la ventana abierta: la página de atrás no se desplaza y Escape la cierra.
   useEffect(() => {
@@ -59,7 +74,7 @@ export default function OnlineCheckout({ items, coupon }: { items: CartItem[]; c
     }
   }, [open, busy])
 
-  async function submit(e: FormEvent) {
+  async function submit(e: FormEvent, useWallet = false) {
     e.preventDefault()
     setError(null)
     if (form.email.trim().toLowerCase() !== form.emailConfirm.trim().toLowerCase()) {
@@ -72,12 +87,12 @@ export default function OnlineCheckout({ items, coupon }: { items: CartItem[]; c
     } catch {
       /* no pasa nada */
     }
-    const result = await createCheckout(items, ships ? { ...form, shipping: ship } : form, coupon?.code)
+    const result = await createCheckout(items, ships ? { ...form, shipping: ship } : form, coupon?.code, useWallet)
     if ('error' in result) {
       setBusy(false)
       return setError(result.error)
     }
-    window.location.href = result.checkoutUrl // pasa a la pantalla segura de pago
+    window.location.href = 'orderUrl' in result ? result.orderUrl : result.checkoutUrl // saldo: directo al pedido; si no, pantalla segura de pago
   }
 
   const trigger = (
@@ -221,6 +236,17 @@ export default function OnlineCheckout({ items, coupon }: { items: CartItem[]; c
                 <CreditCard className="w-4 h-4" />
                 {busy ? 'Conectando con el pago...' : `Continuar al pago seguro · ${formatPrice(total)}`}
               </button>
+              {balance !== null && balance >= total && total > 0 && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={(e) => void submit(e as unknown as FormEvent, true)}
+                  className="flex items-center justify-center gap-2 border border-primary text-primary font-semibold rounded-full py-3 text-sm hover:bg-primary/10 disabled:opacity-60 transition"
+                >
+                  <Wallet className="w-4 h-4" />
+                  {busy ? 'Procesando...' : `Pagar con mi saldo (${formatPrice(balance)})`}
+                </button>
+              )}
               <p className="text-[11px] text-muted text-center">
                 Pagas en la pantalla segura de Wompi con Nequi, PSE o tarjeta. Aquí no guardamos datos de pago.
               </p>

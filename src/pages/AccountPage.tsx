@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { Lock, LogOut, Package } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import WalletCard from '../components/WalletCard'
 import { fetchMyOrders, type MyOrder } from '../lib/accountApi'
 import { formatPrice } from '../utils/formatPrice'
 
@@ -89,6 +90,10 @@ export default function AccountPage() {
         >
           <LogOut className="w-4 h-4" /> Cerrar sesión
         </button>
+      </div>
+
+      <div className="mt-6">
+        <WalletCard />
       </div>
 
       <h2 className="font-display font-bold text-xl mt-8 mb-3 flex items-center gap-2">
