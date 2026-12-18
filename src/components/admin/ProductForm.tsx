@@ -17,6 +17,9 @@ const inputCls =
 const SUBSCRIPTION_PRESETS = ['1 mes', '3 meses', '6 meses', '12 meses']
 const STREAMING_PRESETS = ['Perfil 1 mes', 'Cuenta completa 1 mes']
 // Servicios que se pueden juntar en un combo (el nombre del combo se arma solo: "Netflix + Prime Video").
+// Gift cards: plataformas y saldos de ejemplo (Robin puede escribir los que quiera).
+const GIFT_PLATFORMS = ['PlayStation', 'Xbox', 'Nintendo eShop', 'Steam', 'Google Play', 'Apple / iTunes', 'Roblox', 'Free Fire', 'Netflix', 'Spotify', 'Amazon']
+const GIFT_PRESETS = ['Saldo $10 USD', 'Saldo $20 USD', 'Saldo $25 USD', 'Saldo $50 USD', 'Saldo $100 USD']
 const COMBO_SERVICES = ['Netflix', 'Prime Video', 'Disney+', 'Max', 'Paramount+', 'Crunchyroll', 'Vix', 'Spotify', 'YouTube Premium', 'Apple TV+']
 
 type SaleMode = 'auto' | 'online-manual' | 'whatsapp'
@@ -31,6 +34,7 @@ interface Props {
 export default function ProductForm({ product, section, onDone, onClose }: Props) {
   const kind = section.kind
   const withOptions = kind === 'streaming' || kind === 'subscription'
+  const isGift = section.slug === 'gift-cards'
 
   // Suscripciones con variantes (consola, plan, duración): el cliente elige y el precio sale de la combinación.
   const [useVariants, setUseVariants] = useState(Boolean(product?.optionGroups?.length))
@@ -196,6 +200,11 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
     onDone()
   }
 
+  const pickGiftPlatform = (p: string) => {
+    setPlatform(p)
+    if (!name.trim() || /^gift card/i.test(name)) setName(`Gift Card ${p}`)
+  }
+
   const comboParts = name.split(' + ').map((x) => x.trim()).filter(Boolean)
   const toggleService = (s: string) => {
     const next = comboParts.includes(s) ? comboParts.filter((x) => x !== s) : [...comboParts, s]
@@ -209,7 +218,7 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
     setPlatforms((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]))
 
   const nameLabel =
-    kind === 'streaming' ? 'Servicio (ej. Netflix)' : kind === 'subscription' ? 'Suscripción (ej. PS Plus Extra)' : 'Nombre'
+    isGift ? 'Nombre (ej. Gift Card Xbox)' : kind === 'streaming' ? 'Servicio (ej. Netflix)' : kind === 'subscription' ? 'Suscripción (ej. PS Plus Extra)' : 'Nombre'
 
   return (
     <Modal
@@ -225,7 +234,30 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
           <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
         </div>
 
-        {kind === 'streaming' && (
+        {isGift && (
+          <div className="rounded-xl border border-line p-3 flex flex-col gap-2">
+            <div>
+              <p className="text-sm font-semibold">¿De qué plataforma es la gift card?</p>
+              <p className="text-xs text-muted">Toca una. Si no está, escríbela abajo. Se arma el nombre solo.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {GIFT_PLATFORMS.map((p) => (
+                <button
+                  type="button"
+                  key={p}
+                  onClick={() => pickGiftPlatform(p)}
+                  aria-pressed={platform === p}
+                  className={`rounded-full border px-3.5 py-2 text-xs ${platform === p ? 'border-primary bg-primary/10 text-primary font-semibold' : 'border-line text-muted'}`}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+            <input className={inputCls} placeholder="Otra plataforma (escríbela)" value={GIFT_PLATFORMS.includes(platform) ? '' : platform} onChange={(e) => pickGiftPlatform(e.target.value)} maxLength={40} />
+          </div>
+        )}
+
+        {kind === 'streaming' && !isGift && (
           <div className="rounded-xl border border-line p-3 flex flex-col gap-2">
             <div>
               <p className="text-sm font-semibold">¿Es un combo? Toca los servicios que incluye</p>
@@ -400,9 +432,9 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
             </div>
           ) : (
             <OptionsEditor
-              title="Opciones y precios"
-              help="Por ejemplo perfil o cuenta completa, cada una con su precio."
-              presets={STREAMING_PRESETS}
+              title={isGift ? 'Saldos y precios' : 'Opciones y precios'}
+              help={isGift ? 'Escribe el saldo de la tarjeta (ej. Saldo $10 USD) y el precio al que la vendes. Puedes agregar varios saldos.' : 'Por ejemplo perfil o cuenta completa, cada una con su precio.'}
+              presets={isGift ? GIFT_PRESETS : STREAMING_PRESETS}
               value={options}
               onChange={setOptions}
             />

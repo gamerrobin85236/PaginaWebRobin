@@ -94,9 +94,18 @@ function DeliveryForm({ o, busy, onSend }: { o: AdminOrder; busy: boolean; onSen
             {i.option ? ` · ${i.option}` : ''}
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
-            <input className={field} placeholder="Correo o usuario *" maxLength={200} value={get(i.id).login} onChange={(e) => set(i.id, { login: e.target.value })} />
-            <input className={field} placeholder="Contraseña *" maxLength={200} value={get(i.id).secret} onChange={(e) => set(i.id, { secret: e.target.value })} />
-            <input className={field} placeholder="Perfil / PIN (opcional)" maxLength={500} value={get(i.id).code} onChange={(e) => set(i.id, { code: e.target.value })} />
+            {/^gift card/i.test(i.name) ? (
+              <>
+                <input className={field} placeholder="Código de la tarjeta *" maxLength={200} value={get(i.id).login} onChange={(e) => set(i.id, { login: e.target.value, secret: '-' })} />
+                <input className={field} placeholder="PIN o clave (opcional)" maxLength={500} value={get(i.id).code} onChange={(e) => set(i.id, { code: e.target.value, secret: '-' })} />
+              </>
+            ) : (
+              <>
+                <input className={field} placeholder="Correo o usuario *" maxLength={200} value={get(i.id).login} onChange={(e) => set(i.id, { login: e.target.value })} />
+                <input className={field} placeholder="Contraseña *" maxLength={200} value={get(i.id).secret} onChange={(e) => set(i.id, { secret: e.target.value })} />
+                <input className={field} placeholder="Perfil / PIN (opcional)" maxLength={500} value={get(i.id).code} onChange={(e) => set(i.id, { code: e.target.value })} />
+              </>
+            )}
             <input className={field} placeholder="Notas para el cliente (opcional)" maxLength={1000} value={get(i.id).notes} onChange={(e) => set(i.id, { notes: e.target.value })} />
           </div>
         </div>

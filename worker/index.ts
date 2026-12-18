@@ -493,8 +493,8 @@ function renderEmail(env: Env, textsIn: EmailTexts, data: MailData): { subject: 
       const cards = it.accounts
         .map(
           (a) => `<table role="presentation" style="width:100%;border:1px solid #bfe6cb;background:#f1fbf4;border-radius:10px;margin:8px 0" cellspacing="0" cellpadding="10"><tr><td>
-<p style="margin:0 0 4px;color:#0a7a3a;font-size:12px;font-weight:bold">${a.account_type === 'secundaria' ? 'CUENTA SECUNDARIA' : a.account_type === 'principal' ? 'CUENTA PRINCIPAL' : 'TUS DATOS DE ACCESO'}</p>
-<table role="presentation" cellspacing="0" cellpadding="0" style="width:100%">${field('Correo / usuario', a.login)}${field('Contraseña', a.secret)}${a.verification_code ? field(a.account_type ? 'Código de verificación' : 'Perfil / PIN', a.verification_code) : ''}</table>
+<p style="margin:0 0 4px;color:#0a7a3a;font-size:12px;font-weight:bold">${a.secret === '-' ? 'TU TARJETA DE REGALO' : a.account_type === 'secundaria' ? 'CUENTA SECUNDARIA' : a.account_type === 'principal' ? 'CUENTA PRINCIPAL' : 'TUS DATOS DE ACCESO'}</p>
+<table role="presentation" cellspacing="0" cellpadding="0" style="width:100%">${a.secret === '-' ? field('Código de la tarjeta', a.login) : field('Correo / usuario', a.login) + field('Contraseña', a.secret)}${a.verification_code ? field(a.secret === '-' ? 'PIN / clave' : a.account_type ? 'Código de verificación' : 'Perfil / PIN', a.verification_code) : ''}</table>
 ${a.notes ? `<p style="margin:6px 0 0;color:#444;font-size:12px">${esc(a.notes)}</p>` : ''}${a.account_type !== 'principal' ? '' : `<p style="margin:10px 0 0"><a href="${INSTALL_GUIDE_URL}" style="display:inline-block;background:#0a7a3a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:13px;padding:9px 16px;border-radius:999px">&#9654; Pasos de instalación</a></p>`}</td></tr></table>`,
         )
         .join('')

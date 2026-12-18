@@ -51,11 +51,17 @@ function AccountCard({ acc }: { acc: DeliveredAccount }) {
   return (
     <div className="rounded-xl border border-primary/40 bg-primary/5 p-3 flex flex-col gap-2">
       <p className="text-xs font-semibold text-primary">
-        {acc.type === 'secundaria' ? 'Cuenta secundaria' : acc.type === 'principal' ? 'Cuenta principal' : 'Tus datos de acceso'}
+        {acc.secret === '-' ? 'Tu tarjeta de regalo' : acc.type === 'secundaria' ? 'Cuenta secundaria' : acc.type === 'principal' ? 'Cuenta principal' : 'Tus datos de acceso'}
       </p>
-      <Field label="Correo / usuario" value={acc.login} />
-      <Field label="Contraseña" value={acc.secret} />
-      {acc.code && <Field label={acc.type ? 'Código de verificación' : 'Perfil / PIN'} value={acc.code} />}
+      {acc.secret === '-' ? (
+        <Field label="Código de la tarjeta" value={acc.login} />
+      ) : (
+        <>
+          <Field label="Correo / usuario" value={acc.login} />
+          <Field label="Contraseña" value={acc.secret} />
+        </>
+      )}
+      {acc.code && <Field label={acc.secret === '-' ? 'PIN / clave' : acc.type ? 'Código de verificación' : 'Perfil / PIN'} value={acc.code} />}
       {acc.notes && <p className="text-xs text-muted whitespace-pre-line">{acc.notes}</p>}
       {acc.type === 'principal' && (
         <a
