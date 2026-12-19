@@ -18,7 +18,7 @@ const SUBSCRIPTION_PRESETS = ['1 mes', '3 meses', '6 meses', '12 meses']
 const STREAMING_PRESETS = ['Perfil 1 mes', 'Cuenta completa 1 mes']
 // Servicios que se pueden juntar en un combo (el nombre del combo se arma solo: "Netflix + Prime Video").
 // Gift cards: plataformas y saldos de ejemplo (Robin puede escribir los que quiera).
-const GIFT_PLATFORMS = ['PlayStation', 'Xbox', 'Nintendo eShop', 'Steam', 'Google Play', 'Apple / iTunes', 'Roblox', 'Free Fire', 'Netflix', 'Spotify', 'Amazon']
+const GIFT_PLATFORMS = ['PlayStation', 'Xbox', 'Nintendo']
 const GIFT_PRESETS = ['Saldo $10 USD', 'Saldo $20 USD', 'Saldo $25 USD', 'Saldo $50 USD', 'Saldo $100 USD']
 const COMBO_SERVICES = ['Netflix', 'Prime Video', 'Disney+', 'Max', 'Paramount+', 'Crunchyroll', 'Vix', 'Spotify', 'YouTube Premium', 'Apple TV+']
 
@@ -34,7 +34,7 @@ interface Props {
 export default function ProductForm({ product, section, onDone, onClose }: Props) {
   const kind = section.kind
   const withOptions = kind === 'streaming' || kind === 'subscription'
-  const isGift = section.slug === 'gift-cards'
+  const isGift = /gift/i.test(section.slug) || /gift/i.test(section.name)
 
   // Suscripciones con variantes (consola, plan, duración): el cliente elige y el precio sale de la combinación.
   const [useVariants, setUseVariants] = useState(Boolean(product?.optionGroups?.length))
@@ -238,7 +238,7 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
           <div className="rounded-xl border border-line p-3 flex flex-col gap-2">
             <div>
               <p className="text-sm font-semibold">¿De qué plataforma es la gift card?</p>
-              <p className="text-xs text-muted">Toca una. Si no está, escríbela abajo. Se arma el nombre solo.</p>
+              <p className="text-xs text-muted">Toca una. El nombre se arma solo (ej. Gift Card Xbox).</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {GIFT_PLATFORMS.map((p) => (
@@ -253,7 +253,6 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
                 </button>
               ))}
             </div>
-            <input className={inputCls} placeholder="Otra plataforma (escríbela)" value={GIFT_PLATFORMS.includes(platform) ? '' : platform} onChange={(e) => pickGiftPlatform(e.target.value)} maxLength={40} />
           </div>
         )}
 
