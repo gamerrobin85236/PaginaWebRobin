@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Product, Section } from '../../lib/types'
 import { fetchAdminProducts, fetchAdminSections } from '../../lib/adminApi'
 import { sectionIcon } from '../../lib/icons'
-import { KIND_SHORT } from '../../lib/kinds'
+import { GIFT_SHORT, isGiftSection, KIND_SHORT } from '../../lib/kinds'
 
 export default function AdminDashboard({ onOpen }: { onOpen: (s: Section) => void }) {
   const [sections, setSections] = useState<Section[]>([])
@@ -50,7 +50,7 @@ export default function AdminDashboard({ onOpen }: { onOpen: (s: Section) => voi
                 <Icon className="w-6 h-6 text-primary shrink-0" />
                 <div className="min-w-0">
                   <p className="font-display font-bold text-lg truncate">{s.name}</p>
-                  <p className="text-xs text-primary">{KIND_SHORT[s.kind]}</p>
+                  <p className="text-xs text-primary">{isGiftSection(s) ? GIFT_SHORT : KIND_SHORT[s.kind]}</p>
                 </div>
               </div>
               <p className="text-sm text-muted mt-4">

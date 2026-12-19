@@ -37,3 +37,9 @@ export const PHYSICAL_CATEGORIES = [
 
 /** Compara apartados sin importar mayúsculas ni espacios (así "Ps4" y "PS4" son el mismo). */
 export const catKey = (s: string): string => s.trim().toLowerCase().replace(/\s+/g, ' ')
+
+/** Las gift cards se guardan como una categoría de tipo streaming, pero se muestran con sus propios textos. */
+export const isGiftSection = (s: { slug: string; name: string }): boolean => /gift/i.test(s.slug) || /gift/i.test(s.name)
+export const GIFT_LABEL = 'SALDO PSN · Xbox · Nintendo 🇺🇲'
+export const GIFT_SHORT = 'Saldo 🇺🇲'
+export const GIFT_HELP = 'Cada gift card tiene su plataforma, su imagen y sus saldos con precio (por ejemplo $10, $25 o $50 USD).'

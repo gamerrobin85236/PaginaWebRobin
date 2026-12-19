@@ -9,7 +9,7 @@ import {
   setProductAvailable,
   setProductStock,
 } from '../../lib/adminApi'
-import { KIND_HELP, KIND_LABEL } from '../../lib/kinds'
+import { GIFT_HELP, GIFT_LABEL, isGiftSection, KIND_HELP, KIND_LABEL } from '../../lib/kinds'
 import { useCatalog } from '../../hooks/CatalogContext'
 import { formatPrice } from '../../utils/formatPrice'
 import AccountsModal from './AccountsModal'
@@ -114,8 +114,8 @@ export default function SectionManager({ section, onBack }: Props) {
       <div className="flex items-start justify-between gap-3 mt-3">
         <div>
           <h2 className="font-display font-bold text-2xl">{section.name}</h2>
-          <p className="text-xs text-primary mt-0.5">{KIND_LABEL[section.kind]}</p>
-          <p className="text-xs text-muted mt-1 max-w-md">{KIND_HELP[section.kind]}</p>
+          <p className="text-xs text-primary mt-0.5">{isGiftSection(section) ? GIFT_LABEL : KIND_LABEL[section.kind]}</p>
+          <p className="text-xs text-muted mt-1 max-w-md">{isGiftSection(section) ? GIFT_HELP : KIND_HELP[section.kind]}</p>
         </div>
         <button
           onClick={() => setEditing(null)}
