@@ -7,9 +7,8 @@ import { useCartContext } from '../hooks/CartContext'
 import { fetchOrder, type DeliveredAccount, type OrderView } from '../lib/checkoutApi'
 import { formatPrice } from '../utils/formatPrice'
 import { buildWhatsAppLink } from '../utils/whatsapp'
+import { installGuideUrl } from '../utils/installGuide'
 
-// Video con los pasos para instalar el juego (solo se muestra en las cuentas principales).
-const INSTALL_GUIDE_URL = 'https://youtu.be/_pYcSaiqano'
 
 const POLL_MS = 3000
 const MAX_POLLS = 40 // ~2 minutos esperando la confirmación del banco
@@ -47,7 +46,7 @@ function Field({ label, value }: { label: string; value: string }) {
   )
 }
 
-function AccountCard({ acc }: { acc: DeliveredAccount }) {
+function AccountCard({ acc, guide }: { acc: DeliveredAccount; guide?: string }) {
   return (
     <div className="rounded-xl border border-primary/40 bg-primary/5 p-3 flex flex-col gap-2">
       <p className="text-xs font-semibold text-primary">
@@ -63,9 +62,9 @@ function AccountCard({ acc }: { acc: DeliveredAccount }) {
       )}
       {acc.code && <Field label={acc.secret === '-' ? 'PIN / clave' : acc.type ? 'Código de verificación' : 'Perfil / PIN'} value={acc.code} />}
       {acc.notes && <p className="text-xs text-muted whitespace-pre-line">{acc.notes}</p>}
-      {acc.type === 'principal' && (
+      {guide && (
         <a
-          href={INSTALL_GUIDE_URL}
+          href={guide}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-1 inline-flex items-center justify-center gap-2 rounded-xl border border-primary/50 px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/10"
@@ -229,7 +228,7 @@ export default function OrderPage() {
               {item.accounts.length > 0 ? (
                 <div className="mt-2 flex flex-col gap-3">
                   {item.accounts.map((acc, i) => (
-                    <AccountCard key={i} acc={acc} />
+                    <AccountCard key={i} acc={acc} guide={installGuideUrl(item.name, item.accountType)} />
                   ))}
                 </div>
               ) : (

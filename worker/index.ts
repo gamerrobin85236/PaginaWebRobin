@@ -20,8 +20,13 @@ interface Env {
   WHATSAPP_NUMBER?: string
 }
 
-// Video con los pasos para instalar el juego (se incluye en el correo de las cuentas principales).
-const INSTALL_GUIDE_URL = 'https://youtu.be/_pYcSaiqano'
+// Videos con los pasos para instalar el juego: solo cuentas PRINCIPALES de PS5 y PS4 (el nombre del juego termina en "(PS5)" o "(PS4)").
+function installGuideUrl(productName: string, accountType?: string | null): string | undefined {
+  if (accountType !== 'principal') return undefined
+  const m = /\((PS5|PS4)\)\s*$/i.exec(productName.trim())
+  if (!m) return undefined
+  return m[1].toUpperCase() === 'PS5' ? 'https://youtu.be/_pYcSaiqano' : 'https://youtu.be/NNPse6vdqLs'
+}
 const WOMPI_CHECKOUT = 'https://checkout.wompi.co/p/'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -457,6 +462,7 @@ interface MailAccount {
 }
 interface MailItem {
   product_name: string
+  account_type?: string | null
   option_label: string | null
   quantity: number
   fulfillment: string
@@ -490,12 +496,13 @@ function renderEmail(env: Env, textsIn: EmailTexts, data: MailData): { subject: 
           : 'Estamos preparando tus datos de acceso. Te los enviaremos a este mismo correo en un momento.'
         return `<div style="margin:18px 0"><p style="margin:0 0 6px;font-weight:bold">${title}</p><p style="margin:0;color:#6b7a70;font-size:13px">${msg}</p></div>`
       }
+      const guide = installGuideUrl(it.product_name, it.account_type)
       const cards = it.accounts
         .map(
           (a) => `<table role="presentation" style="width:100%;border:1px solid #bfe6cb;background:#f1fbf4;border-radius:10px;margin:8px 0" cellspacing="0" cellpadding="10"><tr><td>
 <p style="margin:0 0 4px;color:#0a7a3a;font-size:12px;font-weight:bold">${a.secret === '-' ? 'TU TARJETA DE REGALO' : a.account_type === 'secundaria' ? 'CUENTA SECUNDARIA' : a.account_type === 'principal' ? 'CUENTA PRINCIPAL' : 'TUS DATOS DE ACCESO'}</p>
 <table role="presentation" cellspacing="0" cellpadding="0" style="width:100%">${a.secret === '-' ? field('Código de la tarjeta', a.login) : field('Correo / usuario', a.login) + field('Contraseña', a.secret)}${a.verification_code ? field(a.secret === '-' ? 'PIN / clave' : a.account_type ? 'Código de verificación' : 'Perfil / PIN', a.verification_code) : ''}</table>
-${a.notes ? `<p style="margin:6px 0 0;color:#444;font-size:12px">${esc(a.notes)}</p>` : ''}${a.account_type !== 'principal' ? '' : `<p style="margin:10px 0 0"><a href="${INSTALL_GUIDE_URL}" style="display:inline-block;background:#0a7a3a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:13px;padding:9px 16px;border-radius:999px">&#9654; Pasos de instalación</a></p>`}</td></tr></table>`,
+${a.notes ? `<p style="margin:6px 0 0;color:#444;font-size:12px">${esc(a.notes)}</p>` : ''}${!guide ? '' : `<p style="margin:10px 0 0"><a href="${guide}" style="display:inline-block;background:#0a7a3a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:13px;padding:9px 16px;border-radius:999px">&#9654; Pasos de instalación</a></p>`}</td></tr></table>`,
         )
         .join('')
       return `<div style="margin:18px 0"><p style="margin:0 0 6px;font-weight:bold">${title}</p>${cards}</div>`
@@ -549,14 +556,14 @@ interface MailOrder {
   customer_email: string
   total: number | string
   shipping_city: string | null
-  order_items: { id: string; product_name: string; option_label: string | null; quantity: number; fulfillment: string }[]
+  order_items: { id: string; product_name: string; account_type: string | null; option_label: string | null; quantity: number; fulfillment: string }[]
 }
 
 async function sendOrderEmail(env: Env, ref: string): Promise<void> {
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return // correo no configurado: la página igual muestra los datos
   const rows = await select<MailOrder>(
     env,
-    `orders?public_ref=eq.${ref}&select=id,public_ref,access_token,customer_name,customer_email,total,shipping_city,order_items(id,product_name,option_label,quantity,fulfillment)`,
+    `orders?public_ref=eq.${ref}&select=id,public_ref,access_token,customer_name,customer_email,total,shipping_city,order_items(id,product_name,account_type,option_label,quantity,fulfillment)`,
   )
   const order = rows[0]
   if (!order) return
@@ -582,6 +589,7 @@ async function sendOrderEmail(env: Env, ref: string): Promise<void> {
     link: `${env.SITE_URL}/pedido/${order.public_ref}?t=${order.access_token}`,
     items: order.order_items.map((it) => ({
       product_name: it.product_name,
+      account_type: it.account_type,
       option_label: it.option_label,
       quantity: it.quantity,
       fulfillment: it.fulfillment,
@@ -967,6 +975,7 @@ async function handleTestEmail(request: Request, env: Env, url: URL): Promise<Re
     items: [
       {
         product_name: 'Juego de ejemplo (PS5)',
+        account_type: 'principal',
         option_label: null,
         quantity: 1,
         fulfillment: 'auto',
