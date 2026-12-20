@@ -24,6 +24,7 @@ const LOGO: Record<string, string> = {
   'nintendo switch 2': '/plataformas/nintendo-switch-2.webp',
   'juegos ps5': '/plataformas/ps5.webp',
   'juegos ps4': '/plataformas/ps4.webp',
+  'juegos ps3': '/plataformas/ps3.webp',
   consolas: '/plataformas/consolas.webp',
   accesorios: '/plataformas/accesorios.webp',
 }
