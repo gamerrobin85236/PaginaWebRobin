@@ -1,4 +1,5 @@
 import StoreComments from '../components/StoreComments'
+import TrustBar from '../components/TrustBar'
 import { useMemo } from 'react'
 import { useCatalog } from '../hooks/CatalogContext'
 import { useCartContext } from '../hooks/CartContext'
@@ -44,6 +45,8 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      <TrustBar />
 
       {featured.length > 0 && (
         <section>
