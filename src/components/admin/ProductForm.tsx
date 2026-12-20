@@ -4,7 +4,7 @@ import { addAccounts, saveProduct, saveProductWithId, type ProductInput } from '
 import AccountRowsEditor, { emptyAccount, readAccounts, type AccountDraft } from './AccountRowsEditor'
 import { PHYSICAL_CATEGORIES, PLATFORMS } from '../../lib/kinds'
 import { uploadImage } from '../../lib/storage'
-import { onlySecondary } from '../../utils/pricing'
+import { comboGames, onlySecondary } from '../../utils/pricing'
 import { slugify } from '../../utils/slugify'
 import ImageField from './ImageField'
 import Modal from './Modal'
@@ -34,6 +34,7 @@ interface Props {
 export default function ProductForm({ product, section, onDone, onClose }: Props) {
   const kind = section.kind
   const withOptions = kind === 'streaming' || kind === 'subscription'
+  const isComboSection = kind === 'combo'
   const isGift = /gift/i.test(section.slug) || /gift/i.test(section.name)
 
   // Suscripciones con variantes (consola, plan, duración): el cliente elige y el precio sale de la combinación.
@@ -51,6 +52,10 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
   // Juego digital que solo tiene cuenta secundaria (se guarda con el mismo precio en principal y secundaria).
   const [onlySec, setOnlySec] = useState(product ? onlySecondary(product) : false)
   const [platform, setPlatform] = useState(product?.platform ?? (kind === 'digital' ? PLATFORMS[0] : ''))
+  // Combos: disponible, agotado (se ve pero no se compra) u oculto.
+  const [comboState, setComboState] = useState<'disponible' | 'agotado' | 'oculto'>(
+    product ? (!product.available ? 'oculto' : product.stock === 0 ? 'agotado' : 'disponible') : 'disponible',
+  )
   const [platforms, setPlatforms] = useState<string[]>([]) // solo al crear un digital
   const [stock, setStock] = useState(product?.stock != null ? String(product.stock) : '1')
   const [options, setOptions] = useState<OptionDraft[]>(
@@ -60,7 +65,7 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
   const [saleMode, setSaleMode] = useState<SaleMode | ''>(
     !product ? '' : product.fulfillment === 'auto' ? 'auto' : product.buyMode === 'online' ? 'online-manual' : 'whatsapp',
   )
-  const [buyModeOther, setBuyModeOther] = useState<BuyMode>(product?.buyMode ?? 'whatsapp') // otros tipos de sección
+  const [buyModeOther, setBuyModeOther] = useState<BuyMode>(product?.buyMode ?? (kind === 'combo' ? 'online' : 'whatsapp')) // otros tipos de sección
   const [onlineOnly, setOnlineOnly] = useState(product ? product.allowWhatsapp === false : false)
   const fulfillment: Fulfillment = kind === 'digital' && saleMode === 'auto' ? 'auto' : 'manual'
   const buyMode: BuyMode = kind === 'digital' ? (saleMode === 'whatsapp' ? 'whatsapp' : 'online') : buyModeOther
@@ -135,6 +140,11 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
         }
       }
     }
+    if (kind === 'combo') {
+      if (!platform) return setError('Elige para qué plataforma es el combo.')
+      if (comboGames({ description }).length < 2) return setError('Escribe al menos 2 juegos, uno por línea.')
+      if (comboState === 'agotado') stockNum = 0
+    }
     if (kind === 'physical') {
       stockNum = Number(stock)
       if (stock === '' || !Number.isInteger(stockNum) || stockNum < 0)
@@ -162,7 +172,7 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
       optionGroups: kind === 'subscription' && useVariants ? groups : product?.optionGroups?.length ? [] : undefined,
       fulfillment,
       featured,
-      available,
+      available: kind === 'combo' ? comboState !== 'oculto' : available,
       buyMode,
       allowWhatsapp: !onlineOnly,
       position,
@@ -218,7 +228,7 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
     setPlatforms((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]))
 
   const nameLabel =
-    isGift ? 'Nombre (ej. Gift Card Xbox)' : kind === 'streaming' ? 'Servicio (ej. Netflix)' : kind === 'subscription' ? 'Suscripción (ej. PS Plus Extra)' : 'Nombre'
+    isComboSection ? 'Nombre del combo (ej. Combo Aventura)' : isGift ? 'Nombre (ej. Gift Card Xbox)' : kind === 'streaming' ? 'Servicio (ej. Netflix)' : kind === 'subscription' ? 'Suscripción (ej. PS Plus Extra)' : 'Nombre'
 
   return (
     <Modal
@@ -253,6 +263,28 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
                 </button>
               ))}
             </div>
+          </div>
+        )}
+
+        {isComboSection && (
+          <div>
+            <label className="text-xs text-muted">¿Para qué plataforma es el combo?</label>
+            <div className="flex flex-wrap gap-2 mt-1">
+              {PLATFORMS.map((p) => (
+                <button
+                  type="button"
+                  key={p}
+                  onClick={() => setPlatform(p)}
+                  aria-pressed={platform === p}
+                  className={`rounded-full border px-4 py-1.5 text-sm ${
+                    platform === p ? 'border-primary bg-primary/10 text-primary font-semibold' : 'border-line text-muted'
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-muted mt-1.5">El cliente solo ve los combos de la plataforma que elija.</p>
           </div>
         )}
 
@@ -380,13 +412,27 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
           </div>
         )}
 
-        <div>
-          <label className="text-xs text-muted">Descripción</label>
-          <textarea rows={3} className={inputCls} value={description} onChange={(e) => setDescription(e.target.value)} />
-        </div>
+        {isComboSection ? (
+          <div>
+            <label className="text-xs text-muted">Juegos del combo (uno por línea)</label>
+            <textarea
+              rows={7}
+              className={inputCls}
+              placeholder={'EA Sports FC 26\nMortal Kombat 1\nMinecraft'}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+            <p className="text-xs text-muted mt-1">{comboGames({ description }).length} juegos en la lista.</p>
+          </div>
+        ) : (
+          <div>
+            <label className="text-xs text-muted">Descripción</label>
+            <textarea rows={3} className={inputCls} value={description} onChange={(e) => setDescription(e.target.value)} />
+          </div>
+        )}
 
         <ImageField
-          label={withOptions ? 'Logo o imagen' : 'Imagen'}
+          label={withOptions ? 'Logo o imagen' : isComboSection ? 'Imagen del combo (opcional)' : 'Imagen'}
           currentUrl={product?.imageUrl}
           file={file}
           onFile={setFile}
@@ -536,15 +582,43 @@ export default function ProductForm({ product, section, onDone, onClose }: Props
           </label>
         )}
 
+        {isComboSection && (
+          <div>
+            <label className="text-xs text-muted">Estado del combo</label>
+            <div className="grid gap-2 sm:grid-cols-3 mt-1">
+              {(
+                [
+                  ['disponible', 'Disponible', 'Se puede comprar.'],
+                  ['agotado', 'Agotado', 'Se ve, pero no se puede comprar.'],
+                  ['oculto', 'Oculto', 'No aparece en la tienda.'],
+                ] as ['disponible' | 'agotado' | 'oculto', string, string][]
+              ).map(([value, title, help]) => (
+                <button
+                  type="button"
+                  key={value}
+                  onClick={() => setComboState(value)}
+                  aria-pressed={comboState === value}
+                  className={`text-left rounded-xl border px-3 py-2 ${comboState === value ? 'border-primary bg-primary/10' : 'border-line'}`}
+                >
+                  <p className="text-sm font-semibold">{title}</p>
+                  <p className="text-[11px] text-muted mt-0.5">{help}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-end gap-5 text-sm">
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} />
             Más vendido (sale en la portada)
           </label>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={available} onChange={(e) => setAvailable(e.target.checked)} />
-            Visible en la tienda
-          </label>
+          {!isComboSection && (
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={available} onChange={(e) => setAvailable(e.target.checked)} />
+              Visible en la tienda
+            </label>
+          )}
           <label className="flex items-center gap-2">
             Orden
             <input

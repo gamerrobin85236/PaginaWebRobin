@@ -8,7 +8,7 @@ export const isOnlineOnly = (p: { buyMode: BuyMode; allowWhatsapp?: boolean }): 
   p.buyMode === 'online' && p.allowWhatsapp === false
 
 /** Tipo de sección: decide qué formulario usa el administrador y cómo se vende. */
-export type SectionKind = 'digital' | 'physical' | 'streaming' | 'subscription' | 'generic'
+export type SectionKind = 'digital' | 'physical' | 'streaming' | 'subscription' | 'combo' | 'generic'
 
 /** Un grupo de variantes que el cliente elige (ej. Consola: PS4, PS5). */
 export interface OptionGroup {

@@ -4,6 +4,7 @@ import { ArrowLeft, Search } from 'lucide-react'
 import { useCatalog } from '../hooks/CatalogContext'
 import { useCartContext } from '../hooks/CartContext'
 import ProductGrid from '../components/ProductGrid'
+import ComboShowcase from '../components/ComboShowcase'
 import PlatformPicker, { platformLabel } from '../components/PlatformPicker'
 import NotFound from './NotFound'
 import { PHYSICAL_CATEGORIES, catKey } from '../lib/kinds'
@@ -41,6 +42,26 @@ export default function SectionPage() {
 
   if (loading) return <p className="text-sm text-muted">Cargando...</p>
   if (!section) return <NotFound />
+
+  if (section.kind === 'combo') {
+    return (
+      <div>
+        <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-primary">
+          <ArrowLeft className="w-4 h-4" />
+          Volver al inicio
+        </Link>
+        <h1 className="font-display font-bold text-2xl sm:text-3xl mt-3 leading-tight text-center">{section.name}</h1>
+        {section.description && <p className="text-muted text-sm mt-1 text-center">{section.description}</p>}
+        <ComboShowcase
+          combos={sectionProducts}
+          onBuy={(p) => {
+            addItem(p)
+            setOpen(true)
+          }}
+        />
+      </div>
+    )
+  }
 
   const isDigital = section.kind === 'digital' || section.kind === 'physical'
   const q = query.trim().toLowerCase()

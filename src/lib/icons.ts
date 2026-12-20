@@ -1,4 +1,4 @@
-import { Gamepad2, Disc, Crown, Tv, Zap, Gift, Package, type LucideIcon } from 'lucide-react'
+import { Gamepad2, Disc, Crown, Tv, Zap, Gift, Layers, Package, type LucideIcon } from 'lucide-react'
 
 // Iconos disponibles para las secciones. La clave es la que se guarda en la base de datos.
 export const SECTION_ICONS: Record<string, LucideIcon> = {
@@ -8,6 +8,7 @@ export const SECTION_ICONS: Record<string, LucideIcon> = {
   tv: Tv,
   zap: Zap,
   gift: Gift,
+  layers: Layers,
   package: Package,
 }
 

@@ -793,3 +793,15 @@ grant execute on function public.wallet_balance(uuid) to service_role;
 grant execute on function public.pay_order_with_wallet(text, uuid) to service_role;
 grant execute on function public.apply_topup(text, text, text, bigint) to service_role;
 grant execute on function public.wallet_adjust(text, bigint, text) to service_role;
+
+-- ---------- Combos de juegos (migracion_combos.sql) ----------
+-- Sección "Combos" (paquetes de juegos por plataforma). Ejecutar una vez en Supabase → SQL Editor.
+alter table public.sections drop constraint if exists sections_kind_check;
+alter table public.sections add constraint sections_kind_check
+  check (kind in ('digital', 'physical', 'streaming', 'subscription', 'combo', 'generic'));
+
+insert into public.sections (slug, name, description, icon, kind, position)
+select 'combos', 'Combos', 'Paquetes de juegos con precio especial, por plataforma.', 'layers', 'combo',
+       coalesce(max(position), 0) + 1
+from public.sections
+on conflict (slug) do update set kind = 'combo';

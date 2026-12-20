@@ -138,7 +138,7 @@ export async function setProductAvailable(id: string, available: boolean): Promi
   return error ? friendly(error) : null
 }
 
-export async function setProductStock(id: string, stock: number): Promise<string | null> {
+export async function setProductStock(id: string, stock: number | null): Promise<string | null> {
   const { error } = await db().from('products').update({ stock }).eq('id', id)
   return error ? friendly(error) : null
 }

@@ -5,6 +5,7 @@ export const KIND_LABEL: Record<SectionKind, string> = {
   physical: 'Físicos y consolas (con cantidad)',
   streaming: 'Streaming (Netflix, Disney...)',
   subscription: 'Suscripciones por tiempo',
+  combo: 'Combos de juegos (por plataforma)',
   generic: 'General',
 }
 
@@ -13,6 +14,7 @@ export const KIND_SHORT: Record<SectionKind, string> = {
   physical: 'Con cantidad',
   streaming: 'Streaming',
   subscription: 'Suscripciones',
+  combo: 'Combos',
   generic: 'General',
 }
 
@@ -21,10 +23,14 @@ export const KIND_HELP: Record<SectionKind, string> = {
   physical: 'Cada producto lleva su precio y cuántas unidades hay. Al llegar a 0 se muestra "Agotado".',
   streaming: 'Cada servicio tiene sus opciones con precio (por ejemplo perfil o cuenta completa).',
   subscription: 'Cada suscripción tiene sus planes por tiempo y el cliente elige uno; el precio sale solo.',
+  combo: 'Cada combo es una lista de juegos con un precio, para una plataforma. Puedes marcarlo como disponible, agotado u oculto.',
   generic: 'Productos con un precio simple.',
 }
 
 export const PLATFORMS = ['PS4', 'PS5', 'Nintendo Switch', 'Nintendo Switch 2', 'Xbox'] as const
+
+/** Orden en que se muestran las plataformas en la tienda. */
+export const PLATFORM_ORDER = ['PS5', 'PS4', 'Nintendo Switch', 'Nintendo Switch 2', 'Xbox']
 
 /** Apartados de "Físicos y consolas". El orden de esta lista es el orden de los botones en la página. */
 export const PHYSICAL_CATEGORIES = [

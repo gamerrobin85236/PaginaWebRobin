@@ -29,6 +29,8 @@ const LOGO: Record<string, string> = {
   accesorios: '/plataformas/accesorios.webp',
 }
 
+export const platformLogo = (p: string): string | undefined => LOGO[catKey(p)]
+
 export const platformLabel = (p: string): string => STYLE[catKey(p)]?.label ?? p
 
 interface Props {

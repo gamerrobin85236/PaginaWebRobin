@@ -12,6 +12,7 @@ import {
 import { GIFT_HELP, GIFT_LABEL, isGiftSection, KIND_HELP, KIND_LABEL } from '../../lib/kinds'
 import { useCatalog } from '../../hooks/CatalogContext'
 import { formatPrice } from '../../utils/formatPrice'
+import { comboGames } from '../../utils/pricing'
 import AccountsModal from './AccountsModal'
 import AccountsOverview, { pendingFor } from './AccountsOverview'
 import OrdersAdmin from './OrdersAdmin'
@@ -26,6 +27,9 @@ interface Props {
 function details(p: Product, kind: Section['kind']): string {
   if ((p.options?.length ?? 0) > 0) {
     return (p.options ?? []).map((o) => `${o.label}: ${formatPrice(o.price)}`).join(' · ')
+  }
+  if (kind === 'combo') {
+    return `${comboGames(p).length} juegos · ${formatPrice(p.price)}`
   }
   if (kind === 'digital') {
     return `Principal ${formatPrice(p.price)}${p.priceSecondary ? ` · Secundaria ${formatPrice(p.priceSecondary)}` : ''}`
@@ -98,6 +102,12 @@ export default function SectionManager({ section, onBack }: Props) {
     const err = await setProductStock(p.id, value)
     if (err) setError(err)
     else refresh()
+  }
+
+  async function toggleSoldOut(p: Product) {
+    const err = await setProductStock(p.id, p.stock === 0 ? null : 0)
+    if (err) return setError(err)
+    changed()
   }
 
   const chip = (active: boolean) =>
@@ -214,7 +224,7 @@ export default function SectionManager({ section, onBack }: Props) {
                     </span>
                   )}
                   {!p.available && <span className="text-[11px] text-muted">Oculto</span>}
-                  {section.kind === 'physical' && p.stock === 0 && (
+                  {(section.kind === 'physical' || section.kind === 'combo') && p.stock === 0 && (
                     <span className="rounded-md bg-red-500 px-1.5 py-0.5 text-[11px] font-bold text-white">Agotado</span>
                   )}
                   {section.kind === 'digital' && (
@@ -254,6 +264,17 @@ export default function SectionManager({ section, onBack }: Props) {
             )}
 
             <div className="flex items-center justify-between border-t border-line pt-2 -mb-1">
+              <div className="flex items-center gap-1.5">
+              {section.kind === 'combo' && (
+                <button
+                  onClick={() => toggleSoldOut(p)}
+                  className={`text-xs rounded-full px-2.5 py-1 border ${
+                    p.stock === 0 ? 'border-red-400/60 text-red-400' : 'border-primary/60 text-primary'
+                  }`}
+                >
+                  {p.stock === 0 ? 'Agotado' : 'Disponible'}
+                </button>
+              )}
               <button
                 onClick={() => toggle(p)}
                 className={`text-xs rounded-full px-2.5 py-1 border ${
@@ -262,6 +283,7 @@ export default function SectionManager({ section, onBack }: Props) {
               >
                 {p.available ? 'Visible' : 'Oculto'}
               </button>
+              </div>
               <div className="flex items-center">
                 <button onClick={() => setEditing(p)} className="inline-flex items-center gap-1 px-2 py-1.5 text-xs text-muted hover:text-primary">
                   <Pencil className="w-3.5 h-3.5" /> Editar
