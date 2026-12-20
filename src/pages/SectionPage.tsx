@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Search } from 'lucide-react'
 import { useCatalog } from '../hooks/CatalogContext'
 import { useCartContext } from '../hooks/CartContext'
-import TrustBar from '../components/TrustBar'
 import ProductGrid from '../components/ProductGrid'
 import PlatformPicker, { platformLabel } from '../components/PlatformPicker'
 import NotFound from './NotFound'
@@ -143,10 +142,6 @@ export default function SectionPage() {
             }}
           />
         )}
-      </div>
-
-      <div className="mt-10">
-        <TrustBar />
       </div>
     </div>
   )
