@@ -10,6 +10,7 @@ import { buildProductWhatsAppMessage, buildWhatsAppLink } from '../utils/whatsap
 import ProductImage from '../components/ProductImage'
 import AccountTypesInfo from '../components/AccountTypesInfo'
 import ProductRating from '../components/ProductRating'
+import TrustBar from '../components/TrustBar'
 import NotFound from './NotFound'
 
 export default function ProductPage() {
@@ -236,6 +237,10 @@ export default function ProductPage() {
             </p>
           )}
         </div>
+      </div>
+
+      <div className="mt-10">
+        <TrustBar />
       </div>
     </div>
   )
