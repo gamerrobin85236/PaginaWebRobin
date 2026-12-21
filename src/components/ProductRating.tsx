@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Star } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { fetchRating, postRating } from '../lib/commentsApi'
-import { MIN_SALES_SHOWN, salesText, useSales } from '../hooks/useSales'
+import { salesText, useSales } from '../hooks/useSales'
 
 /** Promedio de estrellas del producto. Quien ya lo compró puede calificarlo (una vez, y puede cambiarla). */
 export default function ProductRating({ productId }: { productId: string }) {
@@ -58,7 +58,12 @@ export default function ProductRating({ productId }: { productId: string }) {
           <Link to="/login" className="text-xs text-primary underline">Inicia sesión para calificar</Link>
         )}
       </div>
-      {sold >= MIN_SALES_SHOWN && <p className="text-sm font-semibold text-primary mt-1.5">🔥 {salesText(sold)}</p>}
+      {/* En la ficha del producto se muestra desde la primera venta real (en las tarjetas, desde MIN_SALES_SHOWN). */}
+      {sold >= 1 && (
+        <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
+          🔥 {salesText(sold)}
+        </p>
+      )}
       {msg && <p className={`text-xs mt-1 ${msg.ok ? 'text-primary' : 'text-danger'}`}>{msg.text}</p>}
     </div>
   )
