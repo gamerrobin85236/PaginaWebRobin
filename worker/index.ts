@@ -27,6 +27,8 @@ function installGuideUrl(productName: string, accountType?: string | null): stri
   if (!m) return undefined
   return m[1].toUpperCase() === 'PS5' ? 'https://youtu.be/_pYcSaiqano' : 'https://youtu.be/NNPse6vdqLs'
 }
+// Wompi no cobra montos muy pequeños: con saldo parcial siempre queda al menos esto por pagar en línea.
+const MIN_CASH_PAYMENT = 2000
 const WOMPI_CHECKOUT = 'https://checkout.wompi.co/p/'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -223,6 +225,12 @@ async function handleCheckout(request: Request, env: Env, url: URL): Promise<Res
     if (u instanceof Response) return u
     walletUser = u
   }
+  // Con sesión iniciada (correo confirmado) la compra suma cashback; sin sesión se compra normal.
+  let shopper: AuthedUser | null = walletUser
+  if (!shopper && (request.headers.get('Authorization') ?? '').startsWith('Bearer ')) {
+    const u = await confirmedUser(request, env)
+    if (!(u instanceof Response)) shopper = u
+  }
 
   // --- datos del cliente
   const name = String(body.customer?.name ?? '').trim()
@@ -270,7 +278,20 @@ async function handleCheckout(request: Request, env: Env, url: URL): Promise<Res
     discount = Number(v.discount ?? 0)
   }
   const total = subtotal - discount
-  const amountInCents = Math.round(total * 100)
+  // Saldo del cliente: si alcanza paga todo el pedido; si no, se descuenta lo que tenga y el resto se paga en línea.
+  let walletFull = false
+  let walletPart = 0
+  if (walletUser) {
+    try {
+      await rpc(env, 'wallet_refund_stale', { p_user: walletUser.id })
+    } catch {
+      /* sin migración de cashback todavía */
+    }
+    const balance = Number(await rpc<number>(env, 'wallet_balance', { p_user: walletUser.id }))
+    if (balance >= total) walletFull = true
+    else walletPart = Math.max(0, Math.min(balance, total - MIN_CASH_PAYMENT))
+    if (!walletFull && walletPart <= 0) return json({ error: 'No tienes saldo disponible. Paga en línea.' }, 409)
+  }
   const reference = `GR-${randomHex(8).toUpperCase()}`
   const token = randomHex(24) // 48 caracteres: es la "llave" privada para ver el pedido
 
@@ -286,7 +307,30 @@ async function handleCheckout(request: Request, env: Env, url: URL): Promise<Res
     p_discount: discount,
   })
 
-  if (walletUser) {
+  if (shopper) {
+    // Se deja constancia de quién compró (así se le acredita el cashback cuando el pago se confirme).
+    await supabase(env, `/rest/v1/orders?public_ref=eq.${reference}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ customer_id: shopper.id }),
+    })
+  }
+
+  let payable = total
+  if (walletUser && walletPart > 0) {
+    const reserved = await rpc<string>(env, 'wallet_reserve', { p_ref: reference, p_user: walletUser.id, p_amount: walletPart })
+    if (reserved !== 'ok') {
+      await supabase(env, `/rest/v1/orders?public_ref=eq.${reference}&status=eq.pendiente`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ status: 'cancelado' }),
+      })
+      return json({ error: 'Tu saldo cambió. Revisa el total e intenta de nuevo.' }, 409)
+    }
+    payable = total - walletPart
+  }
+
+  if (walletUser && walletFull) {
     const paid = await rpc<string>(env, 'pay_order_with_wallet', { p_ref: reference, p_user: walletUser.id })
     if (paid === 'entregado' || paid === 'pagado') {
       try {
@@ -305,6 +349,7 @@ async function handleCheckout(request: Request, env: Env, url: URL): Promise<Res
     return json({ error: paid === 'insufficient' ? 'Tu saldo no alcanza para este pedido. Recarga o paga en línea.' : 'No se pudo pagar con saldo. Intenta de nuevo.' }, 409)
   }
 
+  const amountInCents = Math.round(payable * 100)
   // Firma de integridad de Wompi: SHA-256 de  referencia + monto en centavos + moneda + secreto
   const integrity = await sha256Hex(`${reference}${amountInCents}COP${env.WOMPI_INTEGRITY_SECRET}`)
   const params = new URLSearchParams({
@@ -410,6 +455,17 @@ async function handleWebhook(request: Request, env: Env): Promise<Response> {
       await sendOrderEmail(env, tx.reference)
     } catch (err) {
       console.error('correo no enviado:', err instanceof Error ? err.message : err)
+    }
+    try {
+      await rpc(env, 'grant_cashback', { p_ref: tx.reference }) // 0,5% para clientes con sesión
+    } catch (err) {
+      console.error('cashback no acreditado:', err instanceof Error ? err.message : err)
+    }
+  } else if (result === 'cancelled') {
+    try {
+      await rpc(env, 'wallet_refund', { p_ref: tx.reference }) // si usó saldo, se le devuelve
+    } catch (err) {
+      console.error('saldo no devuelto:', err instanceof Error ? err.message : err)
     }
   }
   return json({ ok: true, result })
@@ -740,6 +796,11 @@ async function handleWallet(request: Request, env: Env): Promise<Response> {
   const user = await confirmedUser(request, env)
   if (user instanceof Response) return user
   try {
+    try {
+      await rpc(env, 'wallet_refund_stale', { p_user: user.id })
+    } catch {
+      /* sin migración de cashback todavía */
+    }
     const balance = Number(await rpc<number>(env, 'wallet_balance', { p_user: user.id }))
     const rows = await select<{ amount: number; kind: string; note: string; created_at: string }>(
       env,

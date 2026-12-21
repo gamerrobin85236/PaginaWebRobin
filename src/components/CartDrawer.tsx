@@ -7,6 +7,7 @@ import { useScrollLock } from '../hooks/useScrollLock'
 import OnlineCheckout from './OnlineCheckout'
 import CouponBox from './CouponBox'
 import { useCoupon } from '../hooks/useCoupon'
+import { useWalletBalance } from '../hooks/useWalletBalance'
 import { formatPrice } from '../utils/formatPrice'
 import { buildCartWhatsAppMessage, buildWhatsAppLink } from '../utils/whatsapp'
 
@@ -19,6 +20,7 @@ export default function CartDrawer() {
   const { open, setOpen, items, total, updateQuantity, removeItem } = useCartContext()
   useScrollLock(open)
   const cp = useCoupon(items)
+  const saldo = useWalletBalance(open)
   if (!open) return null
 
   const close = () => setOpen(false)
@@ -122,6 +124,11 @@ export default function CartDrawer() {
                 <span>Descuento</span>
                 <span>−{formatPrice(cp.coupon.discount)}</span>
               </div>
+            )}
+            {saldo !== null && saldo > 0 && (
+              <p className="mb-3 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-xs text-primary">
+                💰 Tienes {formatPrice(saldo)} de saldo (cashback y recargas). Puedes usarlo al pagar en línea.
+              </p>
             )}
             <div className="flex items-center justify-between mb-4">
               <span className="text-muted text-sm">{cp.coupon ? 'Total' : 'Total aproximado'}</span>

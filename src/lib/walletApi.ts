@@ -2,7 +2,7 @@ import { supabase } from './supabase'
 
 export interface WalletMovement {
   amount: number
-  kind: 'recarga' | 'compra' | 'ajuste'
+  kind: 'recarga' | 'compra' | 'ajuste' | 'cashback' | 'reembolso'
   note: string
   createdAt: string
 }

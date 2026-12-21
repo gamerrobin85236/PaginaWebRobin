@@ -38,11 +38,10 @@ export async function createCheckout(
 ): Promise<{ checkoutUrl: string } | { orderUrl: string } | { error: string }> {
   try {
     const headers: Record<string, string> = { 'content-type': 'application/json' }
-    if (useWallet) {
-      const { data: s } = (await supabase?.auth.getSession()) ?? { data: { session: null } }
-      if (!s.session) return { error: 'Tu sesión venció. Entra de nuevo.' }
-      headers.Authorization = `Bearer ${s.session.access_token}`
-    }
+    // Con sesión iniciada se envía siempre: así la compra suma cashback.
+    const { data: s } = (await supabase?.auth.getSession()) ?? { data: { session: null } }
+    if (s.session) headers.Authorization = `Bearer ${s.session.access_token}`
+    else if (useWallet) return { error: 'Tu sesión venció. Entra de nuevo.' }
     const res = await fetch('/api/checkout', {
       method: 'POST',
       headers,

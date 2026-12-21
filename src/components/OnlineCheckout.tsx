@@ -7,7 +7,6 @@ import { createCheckout, needsShipping, type AppliedCoupon, type Customer, type 
 import { DEPARTMENTS } from '../lib/departments'
 import { useAuth } from '../hooks/useAuth'
 import { fetchWallet } from '../lib/walletApi'
-import { Wallet } from 'lucide-react'
 
 const inputCls =
   'w-full rounded-xl bg-bg border border-line px-3 py-2.5 text-sm focus:outline-none focus:border-primary'
@@ -36,6 +35,11 @@ function loadCustomer(): Customer {
   return { name: '', email: '', emailConfirm: '', phone: '' }
 }
 
+/** Cashback por compra con sesión iniciada (igual que en el servidor). */
+const CASHBACK_RATE = 0.005
+/** Con saldo parcial siempre queda al menos esto por pagar en línea (mínimo de Wompi). */
+const MIN_CASH = 2000
+
 export default function OnlineCheckout({ items, coupon }: { items: CartItem[]; coupon?: AppliedCoupon | null }) {
   const hasAuto = items.some((i) => i.product.fulfillment === 'auto')
   const ships = needsShipping(items)
@@ -48,6 +52,12 @@ export default function OnlineCheckout({ items, coupon }: { items: CartItem[]; c
   const [error, setError] = useState<string | null>(null)
   const { isAuthenticated } = useAuth()
   const [balance, setBalance] = useState<number | null>(null)
+  const [useSaldo, setUseSaldo] = useState(false)
+  // Saldo aplicado: todo el pedido si alcanza; si no, lo que tenga (siempre queda un mínimo por pagar en línea).
+  const covers = balance !== null && balance >= total && total > 0
+  const applied = balance === null || balance <= 0 ? 0 : covers ? total : Math.max(0, Math.min(balance, total - MIN_CASH))
+  const toPay = useSaldo ? total - applied : total
+  const cashback = isAuthenticated && !(useSaldo && covers) ? Math.floor(toPay * CASHBACK_RATE) : 0
   useEffect(() => {
     if (!open || !isAuthenticated) return
     let off = false
@@ -74,7 +84,8 @@ export default function OnlineCheckout({ items, coupon }: { items: CartItem[]; c
     }
   }, [open, busy])
 
-  async function submit(e: FormEvent, useWallet = false) {
+  async function submit(e: FormEvent) {
+    const useWallet = useSaldo && applied > 0
     e.preventDefault()
     setError(null)
     if (form.email.trim().toLowerCase() !== form.emailConfirm.trim().toLowerCase()) {
@@ -214,11 +225,32 @@ export default function OnlineCheckout({ items, coupon }: { items: CartItem[]; c
                     <span>−{formatPrice(coupon.discount)}</span>
                   </div>
                 )}
-                <div className={`flex justify-between border-t border-line pt-2 font-semibold ${coupon ? 'mt-0' : 'mt-2'}`}>
-                  <span>Total</span>
-                  <span className="text-primary">{formatPrice(total)}</span>
+                {useSaldo && applied > 0 && (
+                  <div className="flex justify-between border-t border-line mt-2 pt-2 text-primary">
+                    <span>Mi saldo</span>
+                    <span>−{formatPrice(applied)}</span>
+                  </div>
+                )}
+                <div className={`flex justify-between border-t border-line pt-2 font-semibold ${coupon || (useSaldo && applied > 0) ? 'mt-0' : 'mt-2'}`}>
+                  <span>{useSaldo && applied > 0 && !covers ? 'Resto a pagar' : 'Total'}</span>
+                  <span className="text-primary">{formatPrice(toPay)}</span>
                 </div>
               </div>
+
+              {balance !== null && balance > 0 && total > 0 && (
+                <label className="flex items-start gap-3 rounded-xl border border-primary/40 bg-primary/5 px-3 py-2.5 text-sm cursor-pointer">
+                  <input type="checkbox" className="mt-1" checked={useSaldo} onChange={(e) => setUseSaldo(e.target.checked)} />
+                  <span>
+                    <span className="font-semibold">Usar mi saldo ({formatPrice(balance)})</span>
+                    <span className="block text-xs text-muted mt-0.5">
+                      {covers ? 'Alcanza para pagar todo el pedido.' : 'Se descuenta del total y pagas el resto en línea.'}
+                    </span>
+                  </span>
+                </label>
+              )}
+              {cashback > 0 && (
+                <p className="text-xs text-primary -mt-2">🎁 Con esta compra ganas {formatPrice(cashback)} de cashback para tu próxima compra.</p>
+              )}
 
               <div className={ships ? 'grid gap-6 md:grid-cols-2' : ''}>
                 {customerFields}
@@ -234,19 +266,12 @@ export default function OnlineCheckout({ items, coupon }: { items: CartItem[]; c
                 className="flex items-center justify-center gap-2 bg-primary text-primary-ink font-semibold rounded-full py-3 text-sm hover:brightness-110 disabled:opacity-60 transition"
               >
                 <CreditCard className="w-4 h-4" />
-                {busy ? 'Conectando con el pago...' : `Continuar al pago seguro · ${formatPrice(total)}`}
+                {busy
+                  ? 'Conectando con el pago...'
+                  : useSaldo && covers
+                    ? `Pagar con mi saldo · ${formatPrice(total)}`
+                    : `Continuar al pago seguro · ${formatPrice(toPay)}`}
               </button>
-              {balance !== null && balance >= total && total > 0 && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={(e) => void submit(e as unknown as FormEvent, true)}
-                  className="flex items-center justify-center gap-2 border border-primary text-primary font-semibold rounded-full py-3 text-sm hover:bg-primary/10 disabled:opacity-60 transition"
-                >
-                  <Wallet className="w-4 h-4" />
-                  {busy ? 'Procesando...' : `Pagar con mi saldo (${formatPrice(balance)})`}
-                </button>
-              )}
               <p className="text-[11px] text-muted text-center">
                 Pagas en la pantalla segura de Wompi con Nequi, PSE o tarjeta. Aquí no guardamos datos de pago.
               </p>

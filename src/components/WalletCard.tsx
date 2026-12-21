@@ -5,7 +5,7 @@ import { fetchWallet, startTopup, type WalletMovement } from '../lib/walletApi'
 import { formatPrice } from '../utils/formatPrice'
 
 const PRESETS = [20_000, 50_000, 100_000, 200_000]
-const KIND: Record<WalletMovement['kind'], string> = { recarga: 'Recarga', compra: 'Compra', ajuste: 'Ajuste' }
+const KIND: Record<WalletMovement['kind'], string> = { recarga: 'Recarga', compra: 'Compra', ajuste: 'Ajuste', cashback: 'Cashback 🎁', reembolso: 'Saldo devuelto' }
 
 /** Saldo del cliente: ver, recargar con Wompi y consultar sus movimientos. El saldo solo se usa para comprar en la tienda. */
 export default function WalletCard() {
@@ -71,7 +71,7 @@ export default function WalletCard() {
         </h2>
         <p className="font-display font-bold text-2xl text-primary">{balance === null ? '...' : formatPrice(balance)}</p>
       </div>
-      <p className="text-xs text-muted mt-1">Recarga una vez y paga tus compras al instante, sin pasar por la pantalla de pago. El saldo se usa solo para comprar en Gamer Robin.</p>
+      <p className="text-xs text-muted mt-1">Ganas 0,5% de cashback en cada compra con tu sesión iniciada. Úsalo al pagar (completo o como descuento) y recarga para pagar al instante. El saldo se usa solo para comprar en Gamer Robin.</p>
 
       {waiting && <p className="mt-3 rounded-xl border border-primary/50 bg-primary/10 p-3 text-sm text-primary">Estamos confirmando tu recarga con el banco. Tu saldo se actualiza solo en unos segundos...</p>}
       {error && <p className="mt-3 text-sm text-danger">{error}</p>}
