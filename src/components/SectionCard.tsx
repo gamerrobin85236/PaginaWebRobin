@@ -12,6 +12,7 @@ interface SectionCardProps {
 const COVER_BY_SLUG: Record<string, string> = {
   'gift-cards': '/categorias/giftcards.webp',
   'combos-streaming': '/categorias/streaming.webp',
+  combos: '/categorias/combos.webp',
 }
 const COVER_BY_KIND: Partial<Record<Section['kind'], string>> = {
   digital: '/categorias/digitales.webp',
