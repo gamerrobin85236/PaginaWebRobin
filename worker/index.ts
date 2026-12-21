@@ -20,12 +20,16 @@ interface Env {
   WHATSAPP_NUMBER?: string
 }
 
-// Videos con los pasos para instalar el juego: solo cuentas PRINCIPALES de PS5 y PS4 (el nombre del juego termina en "(PS5)" o "(PS4)").
+// Videos con los pasos para instalar el juego, por plataforma ("(PS5)" / "(PS4)" al final del nombre) y tipo de cuenta.
+const INSTALL_GUIDES = {
+  PS5: { principal: 'https://youtu.be/_pYcSaiqano', secundaria: 'https://youtu.be/dWvCzf5oocE' },
+  PS4: { principal: 'https://youtu.be/NNPse6vdqLs', secundaria: 'https://youtu.be/s7AZvw9nNZw' },
+} as const
 function installGuideUrl(productName: string, accountType?: string | null): string | undefined {
-  if (accountType !== 'principal') return undefined
+  if (accountType !== 'principal' && accountType !== 'secundaria') return undefined
   const m = /\((PS5|PS4)\)\s*$/i.exec(productName.trim())
   if (!m) return undefined
-  return m[1].toUpperCase() === 'PS5' ? 'https://youtu.be/_pYcSaiqano' : 'https://youtu.be/NNPse6vdqLs'
+  return INSTALL_GUIDES[m[1].toUpperCase() as 'PS5' | 'PS4'][accountType]
 }
 // Wompi no cobra montos muy pequeños: con saldo parcial siempre queda al menos esto por pagar en línea.
 const MIN_CASH_PAYMENT = 2000
