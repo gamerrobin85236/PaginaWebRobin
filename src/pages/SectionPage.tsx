@@ -4,6 +4,7 @@ import { ArrowLeft, Search } from 'lucide-react'
 import { useCatalog } from '../hooks/CatalogContext'
 import { useCartContext } from '../hooks/CartContext'
 import ProductGrid from '../components/ProductGrid'
+import AccountsNotice from '../components/AccountsNotice'
 import ComboShowcase from '../components/ComboShowcase'
 import PlatformPicker, { platformLabel } from '../components/PlatformPicker'
 import NotFound from './NotFound'
@@ -52,6 +53,7 @@ export default function SectionPage() {
         </Link>
         <h1 className="font-display font-bold text-2xl sm:text-3xl mt-3 leading-tight text-center">{section.name}</h1>
         {section.description && <p className="text-muted text-sm mt-1 text-center">{section.description}</p>}
+        <AccountsNotice center />
         <ComboShowcase
           combos={sectionProducts}
           onBuy={(p) => {
@@ -81,6 +83,7 @@ export default function SectionPage() {
 
       <h1 className="font-display font-bold text-2xl sm:text-3xl mt-3 leading-tight">{section.name}</h1>
       {section.description && <p className="text-muted text-sm mt-1">{section.description}</p>}
+      {section.kind === 'digital' && <AccountsNotice />}
 
       {isDigital && platforms.length > 0 && (
         <>
