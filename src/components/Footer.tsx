@@ -48,7 +48,14 @@ export default function Footer() {
       <PaymentMethods />
       <p className="text-center text-xs text-muted pb-24 md:pb-8 px-4">
         © {new Date().getFullYear()} {STORE_CONFIG.name}. Todos los derechos reservados. · Desarrollado por{' '}
-        <span className="font-semibold text-ink">{STORE_CONFIG.developer}</span>
+        <a
+          href="https://corapps.site"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-ink hover:text-primary underline-offset-2 hover:underline transition-colors"
+        >
+          CorApps
+        </a>
       </p>
     </footer>
   )
