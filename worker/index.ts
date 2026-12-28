@@ -908,11 +908,21 @@ async function handleMyOrders(request: Request, env: Env): Promise<Response> {
     return json({ error: 'Confirma tu correo con el enlace que te enviamos para ver tus compras.', unconfirmed: true }, 403)
   }
 
-  type Row = { public_ref: string | null; access_token: string | null; status: string; total: number | string; created_at: string; order_items: { product_name: string; option_label: string | null; quantity: number }[] }
+  type Row = { public_ref: string | null; access_token: string | null; status: string; total: number | string; created_at: string; order_items: { id: string; product_id: string | null; product_name: string; option_label: string | null; quantity: number }[] }
   const rows = await select<Row>(
     env,
-    `orders?customer_email=eq.${encodeURIComponent(email)}&public_ref=not.is.null&select=public_ref,access_token,status,total,created_at,order_items(product_name,option_label,quantity)&order=created_at.desc&limit=50`,
+    `orders?customer_email=eq.${encodeURIComponent(email)}&public_ref=not.is.null&select=public_ref,access_token,status,total,created_at,order_items(id,product_id,product_name,option_label,quantity)&order=created_at.desc&limit=50`,
   )
+  // Portada y plataforma de cada juego, para "Mi biblioteca".
+  const ids = [...new Set(rows.flatMap((o) => o.order_items.map((i) => i.product_id).filter((x): x is string => !!x && /^[0-9a-f-]{36}$/.test(x))))]
+  const info = new Map<string, { image_url: string | null; platform: string | null; slug: string }>()
+  if (ids.length > 0) {
+    const prods = await select<{ id: string; image_url: string | null; platform: string | null; slug: string }>(
+      env,
+      `products?id=in.(${ids.join(',')})&select=id,image_url,platform,slug`,
+    )
+    for (const p of prods) info.set(p.id, p)
+  }
   return json({
     email,
     orders: rows.map((o) => ({
@@ -921,7 +931,10 @@ async function handleMyOrders(request: Request, env: Env): Promise<Response> {
       status: o.status,
       total: Number(o.total),
       createdAt: o.created_at,
-      items: o.order_items.map((i) => ({ name: i.product_name, option: i.option_label, quantity: i.quantity })),
+      items: o.order_items.map((i) => {
+        const p = i.product_id ? info.get(i.product_id) : undefined
+        return { id: i.id, name: i.product_name, option: i.option_label, quantity: i.quantity, image: p?.image_url ?? null, platform: p?.platform ?? null, slug: p?.slug ?? null }
+      }),
     })),
   })
 }

@@ -6,7 +6,7 @@ export interface MyOrder {
   status: 'pendiente' | 'pagado' | 'enviado' | 'entregado' | 'cancelado' | 'requiere_atencion'
   total: number
   createdAt: string
-  items: { name: string; option: string | null; quantity: number }[]
+  items: { id: string; name: string; option: string | null; quantity: number; image: string | null; platform: string | null; slug: string | null }[]
 }
 
 /** Compras del cliente que inició sesión (el servidor valida su sesión y su correo confirmado). */

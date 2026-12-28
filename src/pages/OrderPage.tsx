@@ -46,7 +46,7 @@ function Field({ label, value }: { label: string; value: string }) {
   )
 }
 
-function AccountCard({ acc, guide }: { acc: DeliveredAccount; guide?: string }) {
+export function AccountCard({ acc, guide }: { acc: DeliveredAccount; guide?: string }) {
   return (
     <div className="rounded-xl border border-primary/40 bg-primary/5 p-3 flex flex-col gap-2">
       <p className="text-xs font-semibold text-primary">
