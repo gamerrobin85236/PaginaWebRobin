@@ -69,7 +69,7 @@ export default function StoreComments() {
             onChange={(e) => setText(e.target.value.slice(0, MAX))}
             rows={3}
             maxLength={MAX}
-            placeholder="Cuéntanos tu experiencia con Gamer Robin..."
+            placeholder="Cuéntanos tu experiencia con RobinGames Shop..."
             className="w-full rounded-xl bg-surface2 border border-line p-3 text-sm focus:outline-none focus:border-primary/60"
           />
           <div className="flex items-center justify-between gap-3">

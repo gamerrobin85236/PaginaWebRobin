@@ -1,4 +1,4 @@
-// Servidor de pagos de Gamer Robin (Cloudflare Worker).
+// Servidor de pagos de RobinGames Shop (Cloudflare Worker).
 // Solo atiende direcciones /api/*. Aquí viven los secretos (Wompi y Supabase): NUNCA se envían al navegador.
 //
 //   POST /api/checkout        crea el pedido (precios calculados AQUÍ, no por el navegador) y devuelve el enlace de pago
@@ -15,7 +15,7 @@ interface Env {
   WOMPI_INTEGRITY_SECRET: string // secreto
   WOMPI_EVENTS_SECRET: string // secreto
   RESEND_API_KEY?: string // secreto (correos al cliente; si falta, no se envían)
-  EMAIL_FROM?: string // ej. "Gamer Robin <pedidos@robingames.shop>"
+  EMAIL_FROM?: string // ej. "RobinGames Shop <pedidos@robingames.shop>"
   SUPABASE_PUBLIC_KEY?: string // llave publicable (para comprobar que quien pide un correo de prueba es administrador)
   WHATSAPP_NUMBER?: string
 }
@@ -584,7 +584,7 @@ ${a.notes ? `<p style="margin:6px 0 0;color:#444;font-size:12px">${esc(a.notes)}
   const html = `<!doctype html><html><body style="margin:0;background:#eef2ef">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2ef"><tr><td align="center" style="padding:20px 10px">
 <table role="presentation" width="560" cellspacing="0" cellpadding="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#111">
-<tr><td align="center" style="background:#000000;padding:18px"><img src="${esc(env.SITE_URL)}/logo-email.png" width="120" height="120" alt="Gamer Robin" style="display:block;border:0"></td></tr>
+<tr><td align="center" style="background:#000000;padding:18px"><img src="${esc(env.SITE_URL)}/logo-email.png" width="120" height="120" alt="RobinGames Shop" style="display:block;border:0"></td></tr>
 <tr><td style="padding:24px 26px">
 <h2 style="margin:0 0 8px;font-size:20px">${para(texts.email_intro)}</h2>
 <p style="margin:0;color:#6b7a70;font-size:13px">Pedido ${esc(data.ref)} · Total ${cop(data.total)}</p>
@@ -594,7 +594,7 @@ ${blocks}
 ${wa ? ` <a href="${esc(wa)}" style="display:inline-block;border:1px solid #16c75a;color:#0a7a3a;text-decoration:none;font-weight:bold;font-size:14px;padding:10px 20px;border-radius:999px">Escribir por WhatsApp</a>` : ''}</p>
 <p style="margin:14px 0 0;font-size:11px;color:#8a978f">La página de tu pedido es privada: no compartas el enlace.</p>
 </td></tr>
-<tr><td align="center" style="background:#f6f8f7;padding:12px;font-size:11px;color:#8a978f">Gamer Robin · Santa Rosa de Cabal</td></tr>
+<tr><td align="center" style="background:#f6f8f7;padding:12px;font-size:11px;color:#8a978f">RobinGames Shop · Santa Rosa de Cabal</td></tr>
 </table></td></tr></table></body></html>`
   return { subject: fill(texts.email_subject, data), html }
 }

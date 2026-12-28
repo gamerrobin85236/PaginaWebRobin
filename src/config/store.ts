@@ -1,7 +1,7 @@
 // Datos generales de la tienda. Edita aquí nombre, contacto y redes.
 export const STORE_CONFIG = {
   developer: 'CorApps', // empresa que desarrolló la página
-  name: 'Gamer Robin',
+  name: 'RobinGames Shop',
   tagline: 'Tienda oficial · Santa Rosa de Cabal',
   whatsappNumber: '573103750355', // sin "+" ni espacios
   // Líneas de atención que se muestran al tocar el botón flotante de WhatsApp (número sin "+" ni espacios).

@@ -23,7 +23,7 @@ const ITEMS = [
 /** Tres razones para confiar en la tienda, en el estilo de la página. */
 export default function TrustBar() {
   return (
-    <section aria-label="Por qué comprar en Gamer Robin" className="grid gap-3 sm:grid-cols-3 sm:gap-5">
+    <section aria-label="Por qué comprar en RobinGames Shop" className="grid gap-3 sm:grid-cols-3 sm:gap-5">
       {ITEMS.map(({ icon: Icon, title, text }) => (
         <div
           key={title}

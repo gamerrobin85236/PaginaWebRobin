@@ -45,7 +45,7 @@ export default function Splash() {
   return (
     <div
       role="status"
-      aria-label="Cargando Gamer Robin"
+      aria-label="Cargando RobinGames Shop"
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black"
       style={{
         opacity: phase === 'hide' ? 0 : 1,

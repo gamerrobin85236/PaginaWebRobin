@@ -270,7 +270,7 @@ export default function OrdersAdmin({ productIds, title = 'Pedidos', physical = 
             <div className="flex flex-wrap items-center gap-2">
               {o.phone && (
                 <a
-                  href={whatsappTo(o.phone, `Hola ${o.name}, te escribimos de Gamer Robin por tu pedido ${o.ref}.`)}
+                  href={whatsappTo(o.phone, `Hola ${o.name}, te escribimos de RobinGames Shop por tu pedido ${o.ref}.`)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-lg border border-primary/60 px-3.5 py-2.5 text-xs font-semibold text-primary"

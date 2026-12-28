@@ -71,7 +71,7 @@ export default function WalletCard() {
         </h2>
         <p className="font-display font-bold text-2xl text-primary">{balance === null ? '...' : formatPrice(balance)}</p>
       </div>
-      <p className="text-xs text-muted mt-1">Ganas 0,5% de cashback en cada compra con tu sesión iniciada. Úsalo al pagar (completo o como descuento) y recarga para pagar al instante. El saldo se usa solo para comprar en Gamer Robin.</p>
+      <p className="text-xs text-muted mt-1">Ganas 0,5% de cashback en cada compra con tu sesión iniciada. Úsalo al pagar (completo o como descuento) y recarga para pagar al instante. El saldo se usa solo para comprar en RobinGames Shop.</p>
 
       {waiting && <p className="mt-3 rounded-xl border border-primary/50 bg-primary/10 p-3 text-sm text-primary">Estamos confirmando tu recarga con el banco. Tu saldo se actualiza solo en unos segundos...</p>}
       {error && <p className="mt-3 text-sm text-danger">{error}</p>}
