@@ -78,7 +78,7 @@ type Availability = Map<string, { principal: number; secundaria: number }>
 /** Cuántas cuentas quedan por producto (solo números, nunca los datos). null si no se pudo leer. */
 async function fetchAvailability(): Promise<Availability | null> {
   if (!supabase) return null
-  const { data, error } = await supabase.from('account_availability').select('*')
+  const { data, error } = await supabase.rpc('get_account_availability')
   if (error || !data) return null
   const map: Availability = new Map()
   for (const r of data as { product_id: string; account_type: AccountType; available: number | string }[]) {
