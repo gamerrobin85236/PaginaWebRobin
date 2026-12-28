@@ -74,12 +74,31 @@ export default function ProductPage() {
       </Link>
 
       <div className="mt-5 grid gap-8 md:grid-cols-2">
-        <div className="rounded-2xl bg-surface border border-line flex items-center justify-center min-h-[280px] overflow-hidden">
-          {product.imageUrl ? (
-            <ProductImage url={product.imageUrl} alt={product.name} thumb={false} eager className="w-full max-h-[480px] object-contain" />
-          ) : (
-            <Package className="w-20 h-20 text-muted/40" />
-          )}
+        {/* Marco de tamaño fijo: cualquier imagen (vertical, horizontal o pequeña) queda completa y centrada,
+            con su propio fondo difuminado. En computador se queda a la vista mientras se lee la descripción. */}
+        <div className="md:sticky md:top-20 md:self-start">
+          <div className="relative h-[420px] sm:h-[480px] md:h-[540px] overflow-hidden rounded-2xl border border-line bg-surface2 flex items-center justify-center">
+            {product.imageUrl ? (
+              <>
+                <ProductImage
+                  url={product.imageUrl}
+                  alt=""
+                  eager
+                  className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-2xl"
+                />
+                <div className="absolute inset-0 bg-black/25" />
+                <ProductImage
+                  url={product.imageUrl}
+                  alt={product.name}
+                  thumb={false}
+                  eager
+                  className="relative h-full w-full object-contain p-4 drop-shadow-2xl"
+                />
+              </>
+            ) : (
+              <Package className="w-20 h-20 text-muted/40" />
+            )}
+          </div>
         </div>
 
         <div className="flex flex-col">
