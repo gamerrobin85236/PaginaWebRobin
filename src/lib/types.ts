@@ -57,4 +57,5 @@ export interface Product {
   buyMode: BuyMode
   allowWhatsapp?: boolean // con pago en línea: false = solo se compra en la página (sin botón de WhatsApp)
   position: number
+  createdAt?: string // fecha en que se agregó (para "Agregados recientemente")
 }

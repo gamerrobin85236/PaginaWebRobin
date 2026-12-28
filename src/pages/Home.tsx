@@ -10,6 +10,15 @@ export default function Home() {
   const { addItem, setOpen } = useCartContext()
 
   const featured = useMemo(() => products.filter((p) => p.featured), [products])
+  // Los últimos productos publicados (los más nuevos primero).
+  const recent = useMemo(
+    () =>
+      products
+        .filter((p) => p.createdAt)
+        .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+        .slice(0, 10),
+    [products],
+  )
   const counts = useMemo(() => {
     const map = new Map<string, number>()
     for (const p of products) map.set(p.sectionId, (map.get(p.sectionId) ?? 0) + 1)
@@ -44,6 +53,27 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      {recent.length > 0 && (
+        <section>
+          <h2 className="font-display font-bold text-2xl">Agregados recientemente</h2>
+          <p className="text-muted text-sm mt-1">Lo último que llegó a la tienda.</p>
+
+          <div className="scroll-row mt-5 flex gap-4 overflow-x-auto pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 snap-x">
+            {recent.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                className="w-48 sm:w-52 shrink-0 snap-start"
+                onAdd={(p) => {
+                  addItem(p)
+                  setOpen(true)
+                }}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {featured.length > 0 && (
         <section>

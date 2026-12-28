@@ -32,6 +32,7 @@ export interface ProductRow {
   buy_mode: BuyMode
   allow_whatsapp?: boolean | null
   position: number
+  created_at?: string | null
 }
 
 export function toSection(row: SectionRow): Section {
@@ -68,6 +69,7 @@ export function toProduct(row: ProductRow): Product {
     buyMode: row.buy_mode,
     allowWhatsapp: row.allow_whatsapp ?? true,
     position: row.position,
+    createdAt: row.created_at ?? undefined,
   }
 }
 
@@ -87,6 +89,15 @@ async function fetchAvailability(): Promise<Availability | null> {
   return map
 }
 
+/** Los combos van justo después de los videojuegos digitales (no al final), sin tocar el orden del resto. */
+function orderSections(list: Section[]): Section[] {
+  const combos = list.filter((s) => s.kind === 'combo')
+  const rest = list.filter((s) => s.kind !== 'combo')
+  const at = rest.findIndex((s) => s.kind === 'digital')
+  if (combos.length === 0 || at < 0) return list
+  return [...rest.slice(0, at + 1), ...combos, ...rest.slice(at + 1)]
+}
+
 /** Lee las secciones y productos visibles al público. Lanza un Error si algo falla. */
 export async function fetchCatalog(): Promise<{ sections: Section[]; products: Product[] }> {
   if (!supabase) throw new Error('Supabase no está configurado')
@@ -101,7 +112,7 @@ export async function fetchCatalog(): Promise<{ sections: Section[]; products: P
   if (productsRes.error) throw new Error(productsRes.error.message)
 
   return {
-    sections: (sectionsRes.data as SectionRow[]).map(toSection),
+    sections: orderSections((sectionsRes.data as SectionRow[]).map(toSection)),
     products: (productsRes.data as ProductRow[]).map((row) => {
       const product = toProduct(row)
       if (product.fulfillment === 'auto' && availability) {
