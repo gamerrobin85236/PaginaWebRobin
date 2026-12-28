@@ -1,4 +1,4 @@
-# Gamer Robin — Tienda oficial
+# RobinGames Shop — Tienda oficial
 
 Tienda web con secciones, catálogo, carrito por WhatsApp y (próximamente) pagos en línea y panel de administración.
 

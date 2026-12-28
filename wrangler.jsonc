@@ -15,7 +15,7 @@
     "WHATSAPP_NUMBER": "573103750355",
     "SUPABASE_PUBLIC_KEY": "sb_publishable__pjIsxwldfUoQnHfXiFM0g_XVH42kIY",
     // Remitente de los correos. El dominio debe estar verificado en Resend.
-    "EMAIL_FROM": "Gamer Robin <pedidos@robingames.shop>",
+    "EMAIL_FROM": "RobinGames Shop <pedidos@robingames.shop>",
     "SUPABASE_URL": "https://crpkfnyoiroeapnhlhyq.supabase.co",
     // PRODUCCIÓN: pagos reales. Los secretos prod_integrity_ y prod_events_ están en Cloudflare (Variables and Secrets).
     // Para volver a pruebas: pub_test_doxENR37St3FEG3SYiEtwffJZ5EJOLd7 (con sus secretos test_integrity_ y test_events_).
