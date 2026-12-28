@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom'
 import { Store, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { useCatalog } from '../hooks/CatalogContext'
 import { sectionIcon } from '../lib/icons'
+import NewReleases from './NewReleases'
 
 interface SidebarProps {
   collapsed: boolean
@@ -69,6 +70,7 @@ export default function Sidebar({
       >
         <div className="flex-1 overflow-y-auto">
           <Links collapsed={collapsed} onNavigate={() => undefined} />
+          {!collapsed && <NewReleases onNavigate={() => undefined} />}
         </div>
         <button
           onClick={onToggleCollapsed}
@@ -98,6 +100,7 @@ export default function Sidebar({
               </button>
             </div>
             <Links collapsed={false} onNavigate={onCloseMobile} />
+            <NewReleases onNavigate={onCloseMobile} />
           </div>
           <button
             aria-label="Cerrar menú"
